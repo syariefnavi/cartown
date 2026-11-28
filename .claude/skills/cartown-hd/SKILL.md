@@ -356,3 +356,23 @@ Login, friends and sharing come from wkwk.fun (`/Users/rep/Documents/apps/wkwk.f
 (`WKWK_GAME_SECRETS`), `GET /api/games/sdk/friends`, the play-page bridge in
 `client/src/components/apps/EmbedPlayLayout.tsx`. The engine patch `platform-host-wkwk` turns off fbgamesweb's
 neighbour panel; invites/gifts/wall posts go to wkwk.fun through `__ctPlatformHost` in `public/index.html`.
+
+## Art build rules (must match the pre-merge /cartown-hd page)
+
+- `tools/build-assets.js` plans every path first (last layer wins), then makes `assets/` match exactly. `X.json` and
+  `X.json.bin` count as one file (the server answers either name). Layers, lowest first: `/swflib`: upstream/cdn,
+  upstream/swflib, original/cdn, original/swflib, mirror/swflib, overrides/swflib; `/cdn`: upstream/cdn, original/cdn,
+  mirror/cdn (only part zips and sticker thumbnails win), then uvguide / lopoly / wrap thumbnails.
+- `node tools/compare-premerge.js` re-implements the old multi-game server's HD lookup rules and compares every file
+  with `assets/` (must say SAME AS PRE-MERGE, apart from 4 raw car-288 .swf files the game never asks for). Run it
+  after any change to the build script. Missing upstream files are what made the avatar arms, the Daily Bonus and
+  Route 66 look broken/old on 2026-11-29.
+
+## Rim pictures and the rims add-on
+
+- The engine file carries a rims add-on (`recoveredRimGraphics`, "aros y suspension"): ~940 rims (`<rim>_i_a`
+  garage/road, `<rim>_a_a` Edit Car) are rebuilt in the browser and slanted to fit low-res faces. Patch
+  `real-rims-over-recovered` loads the real art instead when `assets/` has it (825 rims; list computed when
+  engine/patches.js loads, so touch that file after rebuilding art). Without it RX-3 / Dom's RX-7 / Fire Truck rims
+  face backwards.
+- Check rims by drawing a crop of the game canvas into an overlay canvas; screenshots are too small to judge.

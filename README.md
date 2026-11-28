@@ -47,7 +47,8 @@ the game runs under pm2 as `cartown-hd` on http://localhost:3100 with `DEV_LOGIN
 localhost:3000 links here. The old single-player save is the dev player `brokbrok4000`.
 
 Art: tools write into `source/` (mostly `source/overrides/`), then `node tools/build-assets.js` refreshes `assets/`
-(hard links; `--copy` for real copies). Deploy by copying the folder without `source/` and `archive/` (rsync turns
+(hard links; `--copy` for real copies). `node tools/compare-premerge.js` checks that `assets/` serves exactly what the old multi-game
+server's /cartown-hd page served. Deploy by copying the folder without `source/` and `archive/` (rsync turns
 the hard links in `assets/` into files).
 
 Keep it to **one process**: saves are kept in memory and written to `data/` (no cluster mode).

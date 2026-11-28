@@ -127,3 +127,9 @@ other way. Only 4 real `i_b` files survive; the rest were generated (blurry thum
 facing that way showed wrong rims (RX-3 Race Edition, 1997 Fire Truck). The real pairs show `i_b` has the same
 tilt as `i_a`, so `tools/cartown_hd/fix_wheel_other_side.py` copies the real `i_a` into `i_b` for 601 rims
 (HD only, `cartown_hd_overrides/`). Run it again after `substitute_wheels.py`. 57 rims have no real side art at all.
+
+## Rims facing backwards (fixed 2026-11-29)
+
+825 rims that the engine's rims add-on rebuilds now have real art in the mirror/overrides; the add-on's slant turned
+them backwards (RX-3 Race Edition, Dom's RX-7, Fire Truck). Engine patch `real-rims-over-recovered` loads the real
+art for those instead. The other 116 table rims only have placeholder art and keep the add-on's version.

@@ -17,6 +17,29 @@
  */
 const fs = require('fs');
 const vm = require('vm');
+const path = require('path');
+
+// Rim pictures the bundle's rims add-on rebuilds (recoveredRimGraphics) although assets/ now serves the real converted
+// art (library.json without the "sintetica" mark). Used by the patch 'real-rims-over-recovered'.
+function realRimNames() {
+  try {
+    const { ASSETS } = require('../server/config');
+    const bundle = fs.readFileSync(path.join(ASSETS, 'engine', 'car_town_engine_bundle.js'), 'utf8');
+    const key = 'const recoveredRimGraphics = ';
+    const start = bundle.indexOf(key);
+    if (start < 0) return [];
+    const a = start + key.length;
+    const entries = JSON.parse(bundle.slice(a, bundle.indexOf('};', a) + 1)).entries;
+    const wheels = path.join(ASSETS, 'swflib', 'cdn', 'data', '6', 'wheels');
+    return Object.keys(entries).filter(n => /^\d+_[ia]_a$/.test(n)).filter(n => {
+      const f = path.join(wheels, n + '.swf', 'library.json');
+      return fs.existsSync(f) && !fs.readFileSync(f, 'utf8').includes('"sintetica"');
+    }).sort();
+  } catch (e) {
+    return [];
+  }
+}
+const REAL_RIMS = realRimNames();
 
 const PATCHES = [
   {
@@ -371,6 +394,12 @@ const PATCHES = [
     why: 'Runtime lets clicks pass through transparent pixels of a Bitmap, but treats any Bitmap over 600k px as solid. Town locations put a full-map 3000x2610 overlay (building, lamps, trees) above the parking lot, so taps on parked cars never arrived. A huge Bitmap that is not the bottom layer of its parent now lets clicks through.',
     from: 'if(!a||a._disposed||a.width*a.height>rNa)return!1',
     to: 'if(!a||a._disposed)return!1;if(a.width*a.height>rNa)return!!(t._parent&&t._parent._children&&t._parent._children[0]!==t)',
+  },
+  {
+    id: 'real-rims-over-recovered',
+    why: 'The bundle\'s rims add-on (recoveredRimGraphics, "aros y suspension") rebuilds ~940 rim pictures (<rim>_i_a garage/road, <rim>_a_a Edit Car) instead of loading them, and slants them ([1.06,-0.30,..] / [1.12,0.085,..]) to fit the low-res faces it was made for. The mirror download later brought the real converted art for most of them, and the slant turned those real rims to face backwards (RX-3 Race Edition, Dom\'s RX-7, Fire Truck; Pinto / Mustang / CRX were fine because their rims are not in the table). When the served art is the real picture (no "sintetica" mark), skip the rebuild and load it as is. The list is computed from assets/ when this file loads (REAL_RIMS); after rebuilding the art, touch this file so the engine is rebuilt. Other-side pictures (_i_b, mirrored for invertible cars) still come from the add-on.',
+    from: 'let entry = recoveredRimGraphics.entries[name];\n    if (entry === undefined) return null;',
+    to: 'let entry = recoveredRimGraphics.entries[name];\n    if (entry === undefined || (globalThis.__ctRealRims ??= new Set(' + JSON.stringify(REAL_RIMS) + ')).has(name)) return null;',
   },
 ];
 

@@ -20,28 +20,26 @@
 //   catalog is built from)
 // Files are hard-linked by default (no extra disk space on the same volume; a deploy copies real files).
 // --copy makes real copies. Re-running replaces what changed; it never deletes files you added.
+//
+// Two passes: first every layer is walked and, per destination path, the LAST layer that has the file wins (the
+// plan); then assets/ is made to match the plan exactly (a destination that is not already the winning file is
+// replaced). Never decide by size or date: an older same-size copy used to win over our HD art (the wheel fixes).
+// Where one layer has a raw file and another a converted folder of the same name (x.swf vs x.swf/library.json),
+// the folder wins.
 const fs = require('fs');
 const path = require('path');
 
 const SRC = path.join(__dirname, '..', 'source');
 const OUT = path.join(__dirname, '..', 'assets');
 const COPY = process.argv.includes('--copy');
-let linked = 0, skipped = 0;
+const plan = new Map();    // logical destination -> { dst, src }
 
+// X.json and X.json.bin are one file to the server (it answers library.json.bin with library.json and the other way
+// round), so they compete as one: a higher layer's library.json must beat a lower layer's library.json.bin.
 function put(src, dst) {
-  fs.mkdirSync(path.dirname(dst), { recursive: true });
-  try {
-    const a = fs.statSync(src);
-    try {
-      const b = fs.statSync(dst);
-      if (b.ino === a.ino || (b.size === a.size && b.mtimeMs >= a.mtimeMs && !COPY)) { skipped++; return; }
-      fs.unlinkSync(dst);
-    } catch (e) { /* new */ }
-    if (COPY) fs.copyFileSync(src, dst); else fs.linkSync(src, dst);
-    linked++;
-  } catch (e) {
-    try { fs.copyFileSync(src, dst); linked++; } catch (e2) { console.warn('skip', src, e2.message); }
-  }
+  const key = dst.endsWith('.json.bin') ? dst.slice(0, -4) : dst;
+  plan.delete(key);        // re-insert, so the map's order follows the winning layer
+  plan.set(key, { dst, src });
 }
 
 function tree(srcDir, dstDir, filter = () => true) {
@@ -60,9 +58,10 @@ function tree(srcDir, dstDir, filter = () => true) {
 
 const S = (...p) => path.join(SRC, ...p);
 const O = (...p) => path.join(OUT, ...p);
-const step = (name, fn) => { const t = Date.now(); const l0 = linked; fn(); console.log(`${name}: ${linked - l0} files (${Date.now() - t} ms)`); };
+const step = (name, fn) => { const t = Date.now(); const n0 = plan.size; fn(); console.log(`${name}: ${plan.size - n0} paths (${Date.now() - t} ms)`); };
 
 step('swflib', () => {
+  tree(S('upstream/cdn'), O('swflib/cdn'));          // the old /swflib route's last resort (e.g. avatar 3D textures)
   tree(S('upstream/swflib/cdn'), O('swflib/cdn'));
   tree(S('upstream/swflib/main'), O('swflib/main'));
   tree(S('original/cdn'), O('swflib/cdn'));   // the old /swflib route also looked here
@@ -109,4 +108,29 @@ step('meta', () => {
   fs.mkdirSync(O('meta'), { recursive: true });
   fs.writeFileSync(O('meta/stickers.json'), JSON.stringify(ids));
 });
-console.log(`done: ${linked} written, ${skipped} unchanged -> ${OUT}`);
+
+// ── apply the plan ───────────────────────────────────────────────────────────────────────────────────────────
+const dirs = new Set();
+for (const { dst } of plan.values()) for (let d = path.dirname(dst); d.length > OUT.length && !dirs.has(d); d = path.dirname(d)) dirs.add(d);
+let written = 0, same = 0, shadowed = 0, failed = 0, twins = 0;
+for (const [key, { dst, src }] of plan) {
+  if (dirs.has(dst)) { shadowed++; continue; }               // a converted folder has this name
+  // the losing twin (X.json vs X.json.bin) must not stay next to the winner: the server tries the exact name first
+  const twin = dst === key ? key + '.bin' : key;
+  if (key.endsWith('.json')) { try { if (fs.lstatSync(twin).isFile()) { fs.unlinkSync(twin); twins++; } } catch (e) { /* none */ } }
+  let s, d = null;
+  try { s = fs.statSync(src); } catch (e) { failed++; console.warn('skip', path.relative(SRC, src), e.message); continue; }
+  try { d = fs.lstatSync(dst); } catch (e) { /* new */ }
+  if (d && d.isFile() && (COPY ? d.size === s.size && Math.trunc(d.mtimeMs) === Math.trunc(s.mtimeMs) : d.ino === s.ino)) { same++; continue; }
+  try {
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    if (d && d.isDirectory()) { failed++; console.warn('skip (a folder is there)', path.relative(OUT, dst)); continue; }
+    if (d) fs.unlinkSync(dst);
+    if (COPY) { fs.copyFileSync(src, dst); fs.utimesSync(dst, s.atime, s.mtime); } else fs.linkSync(src, dst);
+    written++;
+  } catch (e) {
+    try { fs.copyFileSync(src, dst); fs.utimesSync(dst, s.atime, s.mtime); written++; }
+    catch (e2) { failed++; console.warn('skip', path.relative(SRC, src), e2.message); }
+  }
+}
+console.log(`done: ${written} written, ${same} already right, ${twins} stale .json/.json.bin twins removed, ${shadowed} raw files under converted folders, ${failed} failed -> ${OUT}`);

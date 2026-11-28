@@ -202,7 +202,9 @@ app.get('/games/car_town/car_town_engine_bundle.hd.js', needUserAsset, (req, res
 
 const A = (...p) => path.join(cfg.ASSETS, ...p);
 const UPLOADS = path.join(cfg.DATA, 'ugg', 'u');
-const assetOpts = { dotfiles: 'deny', maxAge: '1d', immutable: false };
+// art keeps its address when it is fixed (tools/build-assets.js), so browsers keep a copy for 10 minutes only, then
+// re-check it (ETag / Last-Modified: an unchanged file costs a 304)
+const assetOpts = { dotfiles: 'deny', maxAge: '10m', immutable: false };
 function sendAsset(res, root, rel, next) {
   rel = rel.replace(/^\/+/, '');
   if (!rel || rel.includes('\0') || rel.split('/').includes('..')) return res.status(400).end();

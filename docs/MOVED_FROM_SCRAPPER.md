@@ -1,12 +1,12 @@
 # Moved from scrapper
 
-On 2026-11-28 every Car Town file left the multi-game workspace `/Users/rep/Documents/apps/scrapper` and came here, so the game is
+On 2026-11-29 every Car Town file left the multi-game workspace `/Users/rep/Documents/apps/scrapper` and came here, so the game is
 one folder. To put one back: `mv <to> <from>` (paths below, relative to each folder).
 
 | from (scrapper/) | to (cartown-hd/) |
 |---|---|
 | `downloaded_games/car_town` | `source/original` |
-| `downloaded_games/car_town_fbgw` | `source/mirror` (first named source/fbgamesweb) |
+| `downloaded_games/car_town_fbgw` | `source/mirror` |
 | `downloaded_games/cache/cdn` | `source/upstream/cdn` |
 | `downloaded_games/cache/swflib/cdn` | `source/upstream/swflib/cdn` |
 | `downloaded_games/cache/swflib/main/CarTownMain.swf` | `source/upstream/swflib/main/CarTownMain.swf` |
@@ -56,6 +56,7 @@ one folder. To put one back: `mv <to> <from>` (paths below, relative to each fol
 | `cartown_verified_final.png` | `archive/scrapper/cartown_verified_final.png` |
 | `local_cartown_state.png` | `archive/scrapper/local_cartown_state.png` |
 | `real_cartown_state.png` | `archive/scrapper/real_cartown_state.png` |
+| `public/cartown_hd_testkit.js` | `tools/testkit.js` |
 | `public/cartown.html` | `archive/scrapper/public/cartown.html` |
 | `public/cartown_admin.html` | `archive/scrapper/public/cartown_admin.html` |
 | `public/cartown_clean.png` | `archive/scrapper/public/cartown_clean.png` |
@@ -66,7 +67,6 @@ one folder. To put one back: `mv <to> <from>` (paths below, relative to each fol
 | `public/cartown_fixed_final.png` | `archive/scrapper/public/cartown_fixed_final.png` |
 | `public/cartown_hd.html` | `archive/scrapper/public/cartown_hd.html` |
 | `public/cartown_hd_location_preview.html` | `archive/scrapper/public/cartown_hd_location_preview.html` |
-| `public/cartown_hd_testkit.js` | `archive/scrapper/public/cartown_hd_testkit.js` |
 | `public/cartown_pixi` | `archive/scrapper/public/cartown_pixi` |
 | `public/cartown_pixi_preview.png` | `archive/scrapper/public/cartown_pixi_preview.png` |
 | `public/cartown_pixi_race.png` | `archive/scrapper/public/cartown_pixi_race.png` |
@@ -80,4 +80,3 @@ one folder. To put one back: `mv <to> <from>` (paths below, relative to each fol
 | `tools/bundle` | `archive/scrapper/tools/bundle` |
 | `data/cartown` | `archive/scrapper/data/cartown` |
 | `downloaded_games/cache/cartown_hd_overrides` | `archive/scrapper/downloaded_games/cache/cartown_hd_overrides` |
-| `public/cartown_hd_testkit.js` | `tools/testkit.js` |
