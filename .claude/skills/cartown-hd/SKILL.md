@@ -367,6 +367,10 @@ neighbour panel; invites/gifts/wall posts go to wkwk.fun through `__ctPlatformHo
   with `assets/` (must say SAME AS PRE-MERGE, apart from 4 raw car-288 .swf files the game never asks for). Run it
   after any change to the build script. Missing upstream files are what made the avatar arms, the Daily Bonus and
   Route 66 look broken/old on 2026-11-29.
+- `tools/art-choices.json` `skipMirror`: folders where the mirror's (generated) version is broken, taken whole from the
+  layer below instead. AdvGlobalDependencies.swf is there: the mirror's version drew the Route 66 friends bar, energy bar
+  and currency bar as huge broken shapes. When a screen looks messy, compare the layers' versions of the library that
+  defines its graphics classes (grep the class name in library.json) and test one by one before adding a folder here.
 
 ## Rim pictures and the rims add-on
 

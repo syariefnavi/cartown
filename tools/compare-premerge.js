@@ -74,10 +74,16 @@ const same = (a, b) => {
   return x.ino === y.ino || (x.size === y.size && fs.readFileSync(a).equals(fs.readFileSync(b)));
 };
 
+// intended differences: folders whose mirror version is skipped on purpose (tools/art-choices.json)
+const CHOICES = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'art-choices.json'), 'utf8')).skipMirror || {})
+  .map(p => p.replace(/^swflib\//, ''));
+let intended = 0;
+
 function compare(label, requests, oldFn, newFn) {
   let ok = 0, missing = 0, extra = 0, differ = 0;
   const ex = { missing: [], differ: [] };
   for (const rel of requests) {
+    if (label === '/swflib' && CHOICES.some(c => rel === c || rel.startsWith(c + '/'))) { intended++; continue; }
     const o = oldFn(rel), n = newFn(rel);
     if (!o && !n) continue;
     if (o && !n) { missing++; if (ex.missing.length < 8) ex.missing.push(rel); continue; }
@@ -103,5 +109,6 @@ for (const f of fs.readdirSync(S('overrides/uvguide'))) { const m = f.match(/^(\
 for (const f of fs.readdirSync(S('cdn-dump/LoPoly'))) { const m = f.match(/^(\d+)_lopoly_dae\.zip$/); if (m) cdn.add(`data/6/cars/${m[1]}/lopoly.zip`); }
 
 const bad = compare('/swflib', sw, oldSwflib, newSwflib) + compare('/cdn', cdn, oldCdn, newCdn);
+if (intended) console.log(`(${intended} requests in tools/art-choices.json folders differ on purpose; not counted)`);
 console.log(bad ? `\n${bad} request(s) differ from the pre-merge page` : '\nSAME AS PRE-MERGE');
 process.exit(bad ? 1 : 0);

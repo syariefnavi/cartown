@@ -1,0 +1,6 @@
+{
+  "about": "Converted art folders where the mirror's version must not be used: the build takes these from the next layer down (original download / upstream cache) as whole folders. Paths are relative to assets/. tools/compare-premerge.js reports them as intended changes.",
+  "skipMirror": {
+    "swflib/cdn/static3/adventures/AdvGlobalDependencies.swf": "2026-11-29: the mirror's generated version (64 KB, 65 pictures) draws the Route 66 friends bar, energy bar and currency bar as oversized broken shapes; the original download's version (42 KB) draws them correctly."
+  }
+}

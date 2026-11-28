@@ -58,6 +58,13 @@ function tree(srcDir, dstDir, filter = () => true) {
 
 const S = (...p) => path.join(SRC, ...p);
 const O = (...p) => path.join(OUT, ...p);
+// folders whose mirror version is broken (tools/art-choices.json): the mirror layer is skipped for them entirely
+const SKIP_MIRROR = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'art-choices.json'), 'utf8')).skipMirror || {})
+  .map(p => O(p));
+const notSkipped = srcRoot => dstRoot => p => {
+  const dst = path.join(dstRoot, path.relative(srcRoot, p));
+  return !SKIP_MIRROR.some(f => dst === f || dst.startsWith(f + path.sep));
+};
 const step = (name, fn) => { const t = Date.now(); const n0 = plan.size; fn(); console.log(`${name}: ${plan.size - n0} paths (${Date.now() - t} ms)`); };
 
 step('swflib', () => {
@@ -66,7 +73,7 @@ step('swflib', () => {
   tree(S('upstream/swflib/main'), O('swflib/main'));
   tree(S('original/cdn'), O('swflib/cdn'));   // the old /swflib route also looked here
   tree(S('original/swflib'), O('swflib'));
-  tree(S('mirror/swflib'), O('swflib'));
+  tree(S('mirror/swflib'), O('swflib'), notSkipped(S('mirror/swflib'))(O('swflib')));
   tree(S('overrides/swflib'), O('swflib'));
 });
 step('cdn', () => {
@@ -133,4 +140,12 @@ for (const [key, { dst, src }] of plan) {
     catch (e2) { failed++; console.warn('skip', path.relative(SRC, src), e2.message); }
   }
 }
-console.log(`done: ${written} written, ${same} already right, ${twins} stale .json/.json.bin twins removed, ${shadowed} raw files under converted folders, ${failed} failed -> ${OUT}`);
+// in folders whose mirror version is skipped, remove files an earlier build took from the mirror
+const planned = new Set([...plan.values()].map(v => v.dst));
+let stale = 0;
+for (const f of SKIP_MIRROR) {
+  const walkRm = d => { let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of ents) { const p = path.join(d, e.name); if (e.isDirectory()) walkRm(p); else if (!planned.has(p)) { fs.unlinkSync(p); stale++; } } };
+  walkRm(f);
+}
+console.log(`done: ${written} written, ${same} already right, ${twins} stale .json/.json.bin twins removed, ${stale} stale files in skipped mirror folders removed, ${shadowed} raw files under converted folders, ${failed} failed -> ${OUT}`);
