@@ -120,6 +120,7 @@ step('meta', () => {
 const dirs = new Set();
 for (const { dst } of plan.values()) for (let d = path.dirname(dst); d.length > OUT.length && !dirs.has(d); d = path.dirname(d)) dirs.add(d);
 let written = 0, same = 0, shadowed = 0, failed = 0, twins = 0;
+const fingerprint = require('crypto').createHash('sha1');   // what is served: path, size, date of every winning file
 for (const [key, { dst, src }] of plan) {
   if (dirs.has(dst)) { shadowed++; continue; }               // a converted folder has this name
   // the losing twin (X.json vs X.json.bin) must not stay next to the winner: the server tries the exact name first
@@ -127,6 +128,7 @@ for (const [key, { dst, src }] of plan) {
   if (key.endsWith('.json')) { try { if (fs.lstatSync(twin).isFile()) { fs.unlinkSync(twin); twins++; } } catch (e) { /* none */ } }
   let s, d = null;
   try { s = fs.statSync(src); } catch (e) { failed++; console.warn('skip', path.relative(SRC, src), e.message); continue; }
+  fingerprint.update(`${path.relative(OUT, dst)}|${s.size}|${Math.trunc(s.mtimeMs)}\n`);
   try { d = fs.lstatSync(dst); } catch (e) { /* new */ }
   if (d && d.isFile() && (COPY ? d.size === s.size && Math.trunc(d.mtimeMs) === Math.trunc(s.mtimeMs) : d.ino === s.ino)) { same++; continue; }
   try {
@@ -148,4 +150,14 @@ for (const f of SKIP_MIRROR) {
     for (const e of ents) { const p = path.join(d, e.name); if (e.isDirectory()) walkRm(p); else if (!planned.has(p)) { fs.unlinkSync(p); stale++; } } };
   walkRm(f);
 }
+// build number for the page (?v= on art requests, so browsers drop old copies); unchanged art keeps the number
+const version = fingerprint.digest('hex').slice(0, 12);
+const buildFile = path.join(OUT, 'meta', 'build.json');
+let previous = '';
+try { previous = JSON.parse(fs.readFileSync(buildFile, 'utf8')).version; } catch (e) { /* first build */ }
+if (previous !== version) {
+  fs.mkdirSync(path.dirname(buildFile), { recursive: true });
+  fs.writeFileSync(buildFile, JSON.stringify({ version, built: new Date().toISOString() }) + '\n');
+}
+console.log(`art build ${version}${previous === version ? ' (unchanged)' : previous ? ' (was ' + previous + ')' : ''}`);
 console.log(`done: ${written} written, ${same} already right, ${twins} stale .json/.json.bin twins removed, ${stale} stale files in skipped mirror folders removed, ${shadowed} raw files under converted folders, ${failed} failed -> ${OUT}`);

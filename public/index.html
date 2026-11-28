@@ -311,6 +311,41 @@
   </script>
 
   <script>
+    // ── art build number ─────────────────────────────────────────────────────────────────────────────────
+    // Fixed art keeps its address, so browsers could keep showing an old copy. Every art request gets ?v=<build>
+    // (boot.platform.assetVersion, from tools/build-assets.js); a new build changes the addresses the browser
+    // fetches, the game's own file names stay the same, and the server ignores the parameter.
+    (function () {
+      let v = '';
+      try { v = String((JSON.parse(document.getElementById('ct-boot').textContent).platform || {}).assetVersion || ''); } catch (e) {}
+      if (!/^[\w-]{4,40}$/.test(v)) return;
+      const ART = /^\/(swflib|cdn|packs|games\/car_town)\//;
+      const tag = u => {
+        try {
+          const url = new URL(u, location.href);
+          if (url.origin !== location.origin || !ART.test(url.pathname) || url.searchParams.has('v')) return u;
+          url.searchParams.set('v', v);
+          return url.pathname + url.search + url.hash;
+        } catch (e) { return u; }
+      };
+      const nativeFetch = window.fetch;
+      window.fetch = function (input, init) {
+        if (typeof input === 'string' || input instanceof URL) input = tag(String(input));
+        else if (input instanceof Request) { const t = tag(input.url); if (t !== input.url) input = new Request(t, input); }
+        return nativeFetch.call(this, input, init);
+      };
+      const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true, enumerable: src.enumerable,
+        get() { return src.get.call(this); },
+        set(u) { src.set.call(this, tag(String(u))); },
+      });
+      const open = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url, ...rest) { return open.call(this, method, tag(String(url)), ...rest); };
+    })();
+  </script>
+
+  <script>
     // ── wkwk.fun platform bridge ─────────────────────────────────────────────────────────────────────────
     // The game runs inside wkwk.fun's play page. Friends, sharing and invites are wkwk.fun's: the engine's own
     // neighbour panel is switched off (engine patch platform-host-wkwk calls __ctPlatformHost instead) and its

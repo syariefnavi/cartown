@@ -131,12 +131,17 @@ const pageHtml = () => fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const loginHtml = () => fs.readFileSync(path.join(PUB, 'login.html'), 'utf8')
   .replace(/__WKWK_ORIGIN__/g, cfg.WKWK_ORIGIN).replace(/__WKWK_SLUG__/g, cfg.WKWK_GAME_SLUG).replace(/__DEV_LOGIN__/g, cfg.DEV_LOGIN ? '1' : '0');
 const esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '\\u003c', '>': '\\u003e', '&': '\\u0026', '"': '\\"' }[c]));
+// art build number (assets/meta/build.json, written by tools/build-assets.js); the page adds it to art requests
+function assetVersion() {
+  try { return String(JSON.parse(fs.readFileSync(path.join(cfg.ASSETS, 'meta', 'build.json'), 'utf8')).version || ''); }
+  catch (e) { return ''; }
+}
 app.get('/', (req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   if (!req.userId) return res.send(loginHtml());
   const boot = gameOf(req.userId).getBootConfig();
-  boot.platform = { wkwkOrigin: cfg.WKWK_ORIGIN, slug: cfg.WKWK_GAME_SLUG, payments: payments.enabled() };
+  boot.platform = { wkwkOrigin: cfg.WKWK_ORIGIN, slug: cfg.WKWK_GAME_SLUG, payments: payments.enabled(), assetVersion: assetVersion() };
   const html = pageHtml()
     .replace(/<script type="application\/json" id="ct-boot">[\s\S]*?<\/script>/,
       `<script type="application/json" id="ct-boot">${JSON.stringify(boot).replace(/</g, '\\u003c')}</script>`)
