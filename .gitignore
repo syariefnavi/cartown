@@ -14,3 +14,5 @@ archive/
 # tool caches and image work folders
 tools/cache/
 tools/locations/
+# archives of this folder (deploy copies)
+*.zip

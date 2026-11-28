@@ -45,6 +45,10 @@ module.exports = {
   WKWK_GAME_SECRET: process.env.WKWK_GAME_SECRET || '',
   // local development: allow /dev-login without wkwk.fun (never set in production)
   DEV_LOGIN: process.env.DEV_LOGIN === '1',
+  // where players' wkwk.fun avatars may be fetched from (https only; a host also allows its subdomains). The game
+  // shows them from this server (server/social.js), never straight from these hosts.
+  AVATAR_HOSTS: (process.env.AVATAR_HOSTS || 'res.cloudinary.com googleusercontent.com api.dicebear.com')
+    .split(/\s+/).filter(Boolean).concat(new URL(process.env.WKWK_ORIGIN || 'https://wkwk.fun').hostname),
   // other sites that may show the game in a frame, space-separated (wkwk.fun always may), e.g. a local games portal
   FRAME_ORIGINS: (process.env.FRAME_ORIGINS || '').split(/\s+/).filter(o => /^https?:\/\/[\w.:-]+$/.test(o)).join(' '),
   // top-up / payments (payments.js): provider name or "off"

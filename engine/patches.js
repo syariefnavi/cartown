@@ -1,19 +1,19 @@
 /**
  * Car Town HD engine patches.
  *
- * /cartown-hd loads /games/car_town/car_town_engine_bundle.hd.js, which server.js builds in
- * memory from the untouched downloaded_games/car_town/car_town_engine_bundle.js by applying
- * the PATCHES below (exact string replace, every occurrence). /cartown keeps the original.
+ * The game loads /games/car_town/car_town_engine_bundle.hd.js, which server/engine.js builds in
+ * memory from the untouched assets/engine/car_town_engine_bundle.js by applying the PATCHES
+ * below (exact string replace, every occurrence).
  *
  * Adding a patch:
  *   1. Find the exact text in the RAW bundle (not the deobfuscated copy):
- *        node tools/cartown_hd/find.js 'snippet'   -> shows raw + readable context
+ *        node tools/find.js 'snippet'   -> shows raw + readable context
  *   2. Add { id, why, from, to } below. `from` must be raw-bundle text; keep it short but unique.
- *   3. Check: node tools/cartown_hd/verify.js     -> every patch matched, syntax OK
+ *   3. Check: npm run check          -> every patch applies, engine builds
  *      (the server reloads this file automatically; no pm2 restart needed)
  *
  * Rules: never edit the original bundle; a patch that breaks syntax makes the server fall back
- * to the unpatched engine (and verify.js fails), so /cartown-hd never goes grey.
+ * to the unpatched engine (and the check fails), so the game never goes grey.
  */
 const fs = require('fs');
 const vm = require('vm');
@@ -24,6 +24,12 @@ const PATCHES = [
     why: 'Standalone build: the engine ships fbgamesweb\'s own neighbour panel (search by name, requests, invite links, gifts, photos) and starts polling its APIs from installNeighborsPanel. Friends come from wkwk.fun now, so when the page provides __ctPlatformHost the panel is not installed and the page routes the "cartown:host" events (invite, ask for gifts, wall posts) to wkwk.fun.',
     from: 'function WIa(){',
     to: 'function WIa(){if(globalThis.__ctPlatformHost){globalThis.__ctPlatformHost();return}',
+  },
+  {
+    id: 'profile-photos-wkwk',
+    why: 'Player photos (friends bar, customers, garage labels, races) were https://graph.facebook.com/<id>/picture, built from FacebookURLDefaults.GRAPH_URL in FacebookGraphAPIPlatformUser.picSquare and AbstractFacebook.getImageUrl. Point it at this server: /api/social/graph/<id>/picture serves the player\'s wkwk.fun avatar (server/social.js).',
+    from: 'Zp.GRAPH_URL=_0x005216[22257]',
+    to: 'Zp.GRAPH_URL="/api/social/graph"',
   },
   {
     id: 'shape-cache-4096',

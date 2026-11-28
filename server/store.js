@@ -41,6 +41,13 @@ function accountFor(wkwkId, profile = {}) {
   saveAccounts();
   return { id, ...a };
 }
+// newer wkwk.fun profile data for a player (e.g. a friend's avatar from the friends list); not a login
+function updateProfile(id, profile = {}) {
+  const a = accounts.users[String(id)];
+  if (!a || !profile.avatar) return;
+  const avatar = String(profile.avatar).slice(0, 500);
+  if (a.avatar !== avatar) { a.avatar = avatar; saveAccounts(); }
+}
 const account = id => accounts.users[String(id)] ? { id: String(id), ...accounts.users[String(id)] } : null;
 const ctIdForWkwk = wkwkId => accounts.byWkwk[String(wkwkId)] || null;
 const allAccounts = () => Object.entries(accounts.users).map(([id, a]) => ({ id, ...a }));
@@ -72,4 +79,4 @@ function flushAll() {
 process.on('SIGINT', () => { flushAll(); process.exit(0); });
 process.on('SIGTERM', () => { flushAll(); process.exit(0); });
 
-module.exports = { accountFor, account, ctIdForWkwk, allAccounts, loadState, saveState, flushAll, USERS };
+module.exports = { accountFor, updateProfile, account, ctIdForWkwk, allAccounts, loadState, saveState, flushAll, USERS };

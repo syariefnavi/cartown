@@ -337,6 +337,19 @@ Gotchas (each one cost time before):
   the body is opaque and the spot `drop` px higher was not tire (the fender). Covers `CarDisplay` (garage, town, Edit
   Car); race cars (`AnimatedCarDisplay`) keep separate wheel bitmaps that are not trimmed.
 
+## Profile photos (wkwk.fun avatars)
+
+- The engine builds every player photo as `FacebookURLDefaults.GRAPH_URL + "/<id>/picture?type=square"`; patch
+  `profile-photos-wkwk` sets GRAPH_URL to `/api/social/graph`, so photos hit `server/social.js`. That route serves your own
+  and your friends' wkwk.fun avatar from this origin (fetched from `AVATAR_HOSTS`, cached 6 h), 404 for anyone else
+  (the game then shows its "?" portrait). Friends' avatars are refreshed from the wkwk.fun friends list.
+- The runtime loader decides by file extension; a URL without one is sniffed by its first bytes: PNG, JPEG, GIF only, NOT
+  WebP. So the server asks avatar hosts for PNG/JPEG (dicebear `/svg` -> `/png`, Cloudinary `f_jpg`) and serves nothing else.
+- Customers: with friends, `getcarsntasks [friendId]` returns that friend's cars; they drive up as customers with the
+  friend's photo. Without friends' cars the engine invents customers from 20 fixed names (Jack, Richard, ...) with no photo.
+- Test the friend path locally: a stand-in friends API (any HTTP server answering `/api/games/sdk/friends` with
+  `{friends:[{id,name,avatar}]}`) plus a second instance with `CT_DATA=<copy of data>`, `WKWK_API`, `WKWK_GAME_SECRET`, `PORT`.
+
 ## wkwk.fun
 
 Login, friends and sharing come from wkwk.fun (`/Users/rep/Documents/apps/wkwk.fun`): launch token per game

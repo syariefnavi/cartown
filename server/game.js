@@ -1279,6 +1279,17 @@ class CarTownGame {
         return CarTownGame.townXml(st);
       }
 
+      case 'getcarsntasks': {
+        // Customers: with friends, GetCarsNTasksCommand asks for one friend's cars at a time; they drive up to the
+        // garage as customers showing that friend's wkwk.fun photo (GetCarsNTasksRequest reads <cs><c/></cs> and
+        // <wts><wt/></wts>). The friend's own jobs are not sent, so every car comes as a plain customer.
+        const id = String(params[0] || '');
+        const st = id && id !== this.userId ? store.loadState(id) : null;
+        const attrs = o => Object.entries(o).map(([k, v]) => `${k}="${xmlEsc(v)}"`).join(' ');
+        const cars = st ? (st.cars || []).filter(c => c.ii !== '0').map(c => `<c ${attrs(c)}/>`).join('') : '';
+        return `<x es="1"><cs>${cars}</cs><wts/></x>`;
+      }
+
       case 'getcarsinlocation': {
         // Cars parked at a town location (Pizza, Coffee, Diner, Drive-In). GetCarsInLocationRequest
         // reads <cs l u p m> performance ranges holding user cars (<c> like the garage cars);

@@ -3,8 +3,60 @@
 // There is no separate add-friend / request / invite system any more: adding friends happens on wkwk.fun.
 const store = require('./store');
 const wkwk = require('./wkwk');
+const { AVATAR_HOSTS, WKWK_ORIGIN } = require('./config');
 
-const DEFAULT_PIC = '/assets/car_town/ct-coche.webp';
+// ── profile photos ───────────────────────────────────────────────────────────────────────────────────────────
+// The engine asks /api/social/graph/<id>/picture for every player photo (patch profile-photos-wkwk). The photo is
+// the player's wkwk.fun avatar, fetched here and served from this origin: the game draws it into its canvas (a
+// picture from another site would taint it), wkwk.fun's default avatar is an SVG the game cannot use, and avatar
+// addresses stay on the server. Only https addresses on AVATAR_HOSTS are fetched. No photo -> 404, and the game
+// shows its "?" portrait.
+const hostOk = h => AVATAR_HOSTS.some(a => h === a || h.endsWith('.' + a));
+function avatarSource(avatar) {
+  let u;
+  try { u = new URL(avatar, WKWK_ORIGIN); } catch (e) { return null; }
+  if (u.protocol !== 'https:' || !hostOk(u.hostname)) return null;
+  if (u.hostname === 'api.dicebear.com') {
+    u.pathname = u.pathname.replace(/\/svg$/, '/png');        // default wkwk.fun avatar: ask for a bitmap
+    u.searchParams.set('size', '128');
+  } else if (u.hostname === 'res.cloudinary.com' && u.pathname.includes('/image/upload/')) {
+    u.pathname = u.pathname.replace('/image/upload/', '/image/upload/c_fill,g_face,w_128,h_128,f_jpg/');   // small JPEG
+  }
+  return u.toString();
+}
+// the engine's loader recognises a picture without a file extension by its first bytes: PNG, JPEG or GIF only
+// (no WebP), so ask for those and serve nothing else
+const PHOTO_TYPES = /^image\/(jpeg|png|gif)$/;
+const photos = new Map();   // source address -> { buf, type, until } or { miss, until }
+async function fetchPhoto(src) {
+  const hit = photos.get(src);
+  if (hit && hit.until > Date.now()) return hit;
+  let entry;
+  try {
+    let url = src, r;
+    for (let hop = 0; ; hop++) {      // follow redirects ourselves, only to allowed hosts
+      r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(5000), headers: { Accept: 'image/png,image/jpeg,image/gif' } });
+      const loc = r.status >= 300 && r.status < 400 && r.headers.get('location');
+      if (!loc) break;
+      const next = new URL(loc, url);
+      if (hop >= 3 || next.protocol !== 'https:' || !hostOk(next.hostname)) throw new Error('redirect to ' + next.hostname);
+      url = next.toString();
+    }
+    const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!r.ok || !PHOTO_TYPES.test(type)) throw new Error(`HTTP ${r.status} ${type}`);
+    if (+r.headers.get('content-length') > 1e6) throw new Error('too big');
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 1e6) throw new Error('too big');
+    entry = { buf, type, until: Date.now() + 6 * 3600e3 };
+  } catch (e) {
+    console.warn('[photos]', new URL(src).hostname, e.message);
+    entry = { miss: true, until: Date.now() + 10 * 60e3 };
+  }
+  photos.delete(src);
+  photos.set(src, entry);
+  if (photos.size > 500) photos.delete(photos.keys().next().value);
+  return entry;
+}
 
 function profileOf(id) {
   const acc = store.account(id);
@@ -31,7 +83,14 @@ async function friendIds(userId) {
   const acc = store.account(userId);
   if (!acc || !acc.wkwk) return [];
   const list = await wkwk.friendsOf(acc.wkwk);
-  return list.map(f => store.ctIdForWkwk(f.id)).filter(id => id && id !== String(userId));
+  const ids = [];
+  for (const f of list) {
+    const id = store.ctIdForWkwk(f.id);
+    if (!id || id === String(userId)) continue;
+    store.updateProfile(id, { avatar: f.avatar });    // friends' photos stay current between their logins
+    ids.push(id);
+  }
+  return ids;
 }
 
 async function handle(req, res, userId) {
@@ -41,11 +100,17 @@ async function handle(req, res, userId) {
   const graphUser = x => ({ id: x.id, first_name: x.first_name, last_name: '', name: x.name, locale: 'en_US', installed: true, picture: { data: { url: x.picture } } });
 
   if (/^\/graph\/[^/]+\/picture/.test(p)) {
-    const id = p.split('/')[2] === 'me' ? userId : p.split('/')[2];
-    const acc = store.account(id);
-    const url = acc && /^https:\/\//.test(acc.avatar || '') ? acc.avatar : DEFAULT_PIC;
+    const seg = p.split('/')[2];
+    const id = seg === 'me' ? String(userId) : seg;
+    // your own photo and your friends' (customers, friends bar, their garages); nobody else's
+    const visible = id === String(userId) || (await friendIds(userId)).includes(id);
+    const acc = visible ? store.account(id) : null;
+    const src = acc && acc.avatar ? avatarSource(acc.avatar) : null;
+    const photo = src ? await fetchPhoto(src) : null;
     res.setHeader('Cache-Control', 'private, max-age=600');
-    return res.redirect(302, url);
+    if (!photo || photo.miss) return res.status(404).end();
+    res.setHeader('Content-Type', photo.type);
+    return res.end(photo.buf);
   }
   if (p.startsWith('/graph/me/friends')) {
     const ids = await friendIds(userId);
