@@ -45,6 +45,8 @@ module.exports = {
   WKWK_GAME_SECRET: process.env.WKWK_GAME_SECRET || '',
   // local development: allow /dev-login without wkwk.fun (never set in production)
   DEV_LOGIN: process.env.DEV_LOGIN === '1',
+  // other sites that may show the game in a frame, space-separated (wkwk.fun always may), e.g. a local games portal
+  FRAME_ORIGINS: (process.env.FRAME_ORIGINS || '').split(/\s+/).filter(o => /^https?:\/\/[\w.:-]+$/.test(o)).join(' '),
   // top-up / payments (payments.js): provider name or "off"
   PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || 'off',
 };

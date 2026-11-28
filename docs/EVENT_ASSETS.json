@@ -1,0 +1,818 @@
+{
+ "checked": "2026-11-28T09:05:11.295Z",
+ "summary": {
+  "adventures": {
+   "ok": 21,
+   "partial": 0,
+   "missing": 71
+  },
+  "armoredcar": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "bttf": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 17
+  },
+  "carbuild": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "carrestoration": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 15
+  },
+  "cartownstreetsios": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "daytonaticket": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "discounttire": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "docks": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 2
+  },
+  "fastandfurious": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 8
+  },
+  "fastexperience": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 25
+  },
+  "ferrari": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 20
+  },
+  "gamepopups": {
+   "ok": 3,
+   "partial": 3,
+   "missing": 36
+  },
+  "gameshow": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 10
+  },
+  "garagevalue": {
+   "ok": 0,
+   "partial": 1,
+   "missing": 1
+  },
+  "ghostbusters": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 27
+  },
+  "indycar": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 10
+  },
+  "leaderboards": {
+   "ok": 4,
+   "partial": 4,
+   "missing": 0
+  },
+  "locations": {
+   "ok": 0,
+   "partial": 1,
+   "missing": 1
+  },
+  "military": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 3
+  },
+  "missions": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "missionsystem": {
+   "ok": 0,
+   "partial": 2,
+   "missing": 0
+  },
+  "mysterybox": {
+   "ok": 1,
+   "partial": 0,
+   "missing": 0
+  },
+  "nascar": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 14
+  },
+  "nascarsocialseries": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "nhra": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 25
+  },
+  "pirelliworldchallenge": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "preloader": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "prius": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 16
+  },
+  "protoannouncement": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "seasonal": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 1
+  },
+  "special": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 2
+  },
+  "thirdparty": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 2
+  },
+  "thisvsthat": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 6
+  },
+  "topgear": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 2
+  },
+  "townracing": {
+   "ok": 3,
+   "partial": 3,
+   "missing": 0
+  },
+  "trackracing": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 2
+  },
+  "ui": {
+   "ok": 1,
+   "partial": 0,
+   "missing": 0
+  },
+  "valentines": {
+   "ok": 0,
+   "partial": 0,
+   "missing": 2
+  }
+ },
+ "detail": {
+  "adventures": {
+   "ok": [
+    "adventures/AdvBossEncounterPopupContent_v2.swf",
+    "adventures/AdvBossLosePopupContent.swf",
+    "adventures/AdvBossWinPopupContent_v2.swf",
+    "adventures/AdvCarPickerPopupContent.swf",
+    "adventures/AdvChestDetailPopupContent.swf",
+    "adventures/AdvChestFoundPopupContent.swf",
+    "adventures/AdvChestInventoryPopupContent.swf",
+    "adventures/AdvChestRewardPopupContent2.swf",
+    "adventures/AdvEnergyCurrencyPopup.swf",
+    "adventures/AdvFoundCurrencyPopupContent.swf",
+    "adventures/AdvInventoryPopupContent.swf",
+    "adventures/AdvObstacleLosePopupContent_V2.swf",
+    "adventures/AdvObstacleQPopupContent.swf",
+    "adventures/AdvObstacleWinPopupContent.swf",
+    "adventures/AdvPassportPopup.swf",
+    "adventures/AdvPassportStampPopup.swf",
+    "adventures/AdvShopPopup_v3.swf",
+    "adventures/adv-12/AdventureClosedPopup.swf",
+    "adventures/adv-12/OnRamp.swf",
+    "adventures/adv-12/PassportPages.swf",
+    "adventures/adv-12/adv12_dependencies.swf"
+   ],
+   "missing": [
+    "adventures/AdvAllKeysFoundPopupContent.swf",
+    "adventures/AdvAvatar.swf",
+    "adventures/AdvFoundKeyPopupContent.swf",
+    "adventures/adv-1/AdventureClosedPopup.swf",
+    "adventures/adv-1/AdventureTeaserPopup.swf",
+    "adventures/adv-1/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-1/OnRamp.swf",
+    "adventures/adv-1/PassportPages.swf",
+    "adventures/adv-1/adv1_dependencies.swf",
+    "adventures/adv-10/AdventureClosedPopup.swf",
+    "adventures/adv-10/AdventureTeaserPopup.swf",
+    "adventures/adv-10/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-10/OnRamp.swf",
+    "adventures/adv-10/PassportPages.swf",
+    "adventures/adv-10/adv10_dependencies.swf",
+    "adventures/adv-11/AdventureClosedPopup.swf",
+    "adventures/adv-11/AdventureTeaserPopup.swf",
+    "adventures/adv-11/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-11/OnRamp.swf",
+    "adventures/adv-11/PassportPages.swf",
+    "adventures/adv-11/adv11_dependencies.swf",
+    "adventures/adv-12/AdventureTeaserPopup.swf",
+    "adventures/adv-12/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-2/AdventureClosedPopup.swf",
+    "adventures/adv-2/AdventureTeaserPopup.swf",
+    "adventures/adv-2/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-2/OnRamp.swf",
+    "adventures/adv-2/PassportPages.swf",
+    "adventures/adv-2/adv2_dependencies.swf",
+    "adventures/adv-3/AdventureClosedPopup.swf",
+    "adventures/adv-3/AdventureTeaserPopup.swf",
+    "adventures/adv-3/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-3/OnRamp.swf",
+    "adventures/adv-3/PassportPages.swf",
+    "adventures/adv-3/adv3_dependencies.swf",
+    "adventures/adv-4/AdventureClosedPopup.swf",
+    "adventures/adv-4/AdventureTeaserPopup.swf",
+    "adventures/adv-4/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-4/OnRamp.swf",
+    "adventures/adv-4/PassportPages.swf",
+    "adventures/adv-4/adv4_dependencies.swf",
+    "adventures/adv-5/AdventureClosedPopup.swf",
+    "adventures/adv-5/AdventureTeaserPopup.swf",
+    "adventures/adv-5/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-5/OnRamp.swf",
+    "adventures/adv-5/PassportPages.swf",
+    "adventures/adv-5/adv5_dependencies.swf",
+    "adventures/adv-6/AdventureClosedPopup.swf",
+    "adventures/adv-6/AdventureTeaserPopup.swf",
+    "adventures/adv-6/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-6/OnRamp.swf",
+    "adventures/adv-6/PassportPages.swf",
+    "adventures/adv-6/adv6_dependencies.swf",
+    "adventures/adv-7/AdventureClosedPopup.swf",
+    "adventures/adv-7/AdventureTeaserPopup.swf",
+    "adventures/adv-7/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-7/OnRamp.swf",
+    "adventures/adv-7/PassportPages.swf",
+    "adventures/adv-7/adv7_dependencies.swf",
+    "adventures/adv-8/AdventureClosedPopup.swf",
+    "adventures/adv-8/AdventureTeaserPopup.swf",
+    "adventures/adv-8/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-8/OnRamp.swf",
+    "adventures/adv-8/PassportPages.swf",
+    "adventures/adv-8/adv8_dependencies.swf",
+    "adventures/adv-9/AdventureClosedPopup.swf",
+    "adventures/adv-9/AdventureTeaserPopup.swf",
+    "adventures/adv-9/AdventureTeaserPopupTitle.swf",
+    "adventures/adv-9/OnRamp.swf",
+    "adventures/adv-9/PassportPages.swf",
+    "adventures/adv-9/adv9_dependencies.swf"
+   ],
+   "partial": []
+  },
+  "armoredcar": {
+   "ok": [],
+   "missing": [
+    "armoredcar/armoredCarCollectionPopupContent2.swf"
+   ],
+   "partial": []
+  },
+  "bttf": {
+   "ok": [],
+   "missing": [
+    "bttf/TimeTravelCar.swf",
+    "bttf/TimeTravelResultsPopup.swf",
+    "bttf/TimeTravelStreet.swf",
+    "bttf/bttf-garage.swf",
+    "bttf/bttf_blue_flame.swf",
+    "bttf/bttf_lighning_cable.swf",
+    "bttf/bttf_speaker_explosion.swf",
+    "bttf/bttf_street_background.swf",
+    "bttf/bttf_tv_video.swf",
+    "bttf/chalkboard.swf",
+    "bttf/dialog-choose-your-power-supply.swf",
+    "bttf/dialog-collect-future-tasks.swf",
+    "bttf/dialog-dont-own-delorean.swf",
+    "bttf/dialog-flux-capacitor.swf",
+    "bttf/dialog-mr-fusion-upgrade_v2.swf",
+    "bttf/dialog-time-machine.swf",
+    "bttf/dialog-time-travel.swf"
+   ],
+   "partial": []
+  },
+  "carbuild": {
+   "ok": [],
+   "missing": [
+    "carbuild/carBuildCancelPopup.swf"
+   ],
+   "partial": []
+  },
+  "carrestoration": {
+   "ok": [],
+   "missing": [
+    "carrestoration/CarRestorationUIAssets.swf",
+    "carrestoration/JunkyardNPC-mastermechanic.swf",
+    "carrestoration/JunkyardNPC.swf",
+    "carrestoration/carRestorationCarListPopupContent.swf",
+    "carrestoration/carRestorationCarListPopupContent_v2.swf",
+    "carrestoration/carRestorationProgressBar.swf",
+    "carrestoration/carRestorationRestorationCompletePopupContent_v3.swf",
+    "carrestoration/carRestorationRestorePopupContent_v2.swf",
+    "carrestoration/carrestorationCarLiftAngle.swf",
+    "carrestoration/carrestorationConstructionBG.swf",
+    "carrestoration/junkYard_v3.swf",
+    "carrestoration/masterMechanicAchievedPopup.swf",
+    "carrestoration/masterMechanicCarListPopup_v2.swf",
+    "carrestoration/masterMechanicInfoPopup.swf",
+    "carrestoration/masterMechanicIntroPopupContent.swf"
+   ],
+   "partial": []
+  },
+  "cartownstreetsios": {
+   "ok": [],
+   "missing": [
+    "cartownstreetsios/CarTownStreetsIosPopup.swf"
+   ],
+   "partial": []
+  },
+  "daytonaticket": {
+   "ok": [],
+   "missing": [
+    "daytonaticket/DaytonaTicketStarburstCTA.swf"
+   ],
+   "partial": []
+  },
+  "discounttire": {
+   "ok": [],
+   "missing": [
+    "discounttire/discountTireBigRigPopupContent.swf"
+   ],
+   "partial": []
+  },
+  "docks": {
+   "ok": [],
+   "missing": [
+    "docks/docks2.swf",
+    "docks/shippingManifestPopup.swf"
+   ],
+   "partial": []
+  },
+  "fastandfurious": {
+   "ok": [],
+   "missing": [
+    "fastandfurious/DomsChargerBuildComplete2.swf",
+    "fastandfurious/FastAndFuriousUIAssets.swf",
+    "fastandfurious/PoliceChargerAssembleTeam.swf",
+    "fastandfurious/PoliceChargerComplete.swf",
+    "fastandfurious/PoliceChargerSplash.swf",
+    "fastandfurious/VaultGameAssets.swf",
+    "fastandfurious/VaultGameHowToPlay.swf",
+    "fastandfurious/VaultGameLostPopup.swf"
+   ],
+   "partial": []
+  },
+  "fastexperience": {
+   "ok": [],
+   "missing": [
+    "fastexperience/CrewOnlyCarBuildIntroPopupContent.swf",
+    "fastexperience/FastExpCarBuildStartPopup.swf",
+    "fastexperience/FastExperienceAssembleCrewOnlyBuildPopupContent.swf",
+    "fastexperience/FastExperienceCarBuildAlreadyStarted.swf",
+    "fastexperience/FastExperienceCarBuildCompletePopupContent.swf",
+    "fastexperience/FastExperienceCarBuildSelectionPopupContent.swf",
+    "fastexperience/FastExperienceCarPickerPopupContent.swf",
+    "fastexperience/FastExperienceFlipRaceCarPickerContent.swf",
+    "fastexperience/FastExperienceFlipRaceOutOfFuelPopup.swf",
+    "fastexperience/FastExperienceFlipRaceResultPopup_v1.swf",
+    "fastexperience/FastExperienceFlipRaceTeaserPopupContent.swf",
+    "fastexperience/FastExperienceGPSFastSixPopupContent_v3.swf",
+    "fastexperience/FastExperienceGPSPopupMainContent_v3.swf",
+    "fastexperience/FastExperienceGPSPreviousLocationsPopupContent.swf",
+    "fastexperience/FastExperienceJoinAdventureConfirmationContent_v1.swf",
+    "fastexperience/FastExperienceRaceStartPopupContent.swf",
+    "fastexperience/FastExperienceRacingResultPopupContent.swf",
+    "fastexperience/FastExperienceUIAssets.swf",
+    "fastexperience/FlipRaceTutorialPopupContent.swf",
+    "fastexperience/fastExperienceFlipRaceAssets.swf",
+    "fastexperience/fastExperienceRaceAssets.swf",
+    "fastexperience/location/HansGarageContent.swf",
+    "fastexperience/location/TajsGarageContent.swf",
+    "fastexperience/location/doms_garage_race_environment.swf",
+    "fastexperience/location/driving_range_race_environment.swf"
+   ],
+   "partial": []
+  },
+  "ferrari": {
+   "ok": [],
+   "missing": [
+    "ferrari/FerrariAtelierShowroom.swf",
+    "ferrari/FerrariCarBuildPopupBackground.swf",
+    "ferrari/FerrariCarInfoPopup.swf",
+    "ferrari/FerrariClassicheCompletedAllCarBuildsPopup.swf",
+    "ferrari/FerrariClassicheLocationIntroPopup.swf",
+    "ferrari/FerrariClassicheLocation_v2.swf",
+    "ferrari/FerrariEntrance_v2.swf",
+    "ferrari/FerrariExperienceCarBuildCompletePopup.swf",
+    "ferrari/FerrariExperienceCarBuildUIAssets.swf",
+    "ferrari/FerrariExperienceFeatureTeaserPopup.swf",
+    "ferrari/FerrariExperienceOneBuildAtATimePopup.swf",
+    "ferrari/FerrariExperienceWhatsNewPopup.swf",
+    "ferrari/FerrariGPS3.swf",
+    "ferrari/FerrariGalleriaLocation.swf",
+    "ferrari/FerrariGalleriaLocationIntroPopup.swf",
+    "ferrari/FerrariUIAssets2.swf",
+    "ferrari/FerrariUnlockExperienceIncompletePopup.swf",
+    "ferrari/FerrariUnlockExperienceProgressPopup.swf",
+    "ferrari/FerrariUnlockExperienceSuccessfulPopup.swf",
+    "ferrari/FerrariWaitListRefundPopup.swf"
+   ],
+   "partial": []
+  },
+  "gamepopups": {
+   "ok": [
+    "gamepopups/CarCollectionCompletePopupContent_v2.swf",
+    "gamepopups/CarCollectionsPopupContent_v2a.swf",
+    "gamepopups/FastSixIntroPopup.swf"
+   ],
+   "missing": [
+    "gamepopups/10-10_r2_whats_new_indycar_penske_release.swf",
+    "gamepopups/10-19_whats_new_vw_transporter_junkyard.swf",
+    "gamepopups/10-20_whats_new_nascar_release.swf",
+    "gamepopups/11-08_whats_new_nascar_release.swf",
+    "gamepopups/11-17_whats_new_black_friday_sale.swf",
+    "gamepopups/11-22_whats_new_performance_upgrades.swf",
+    "gamepopups/BlueCoinGiveaway.swf",
+    "gamepopups/CarAwardPopup.swf",
+    "gamepopups/CarCollectionDelegatePopupContent.swf",
+    "gamepopups/CarCollectionIntroPopup.swf",
+    "gamepopups/DealspotMothersDayPopup3.swf",
+    "gamepopups/ExclusiveVIPClaimPopup_v2.swf",
+    "gamepopups/ExclusiveVIPClaimedPopup.swf",
+    "gamepopups/FBCreditsAnnouncePopup.swf",
+    "gamepopups/FandangoSelectDetailsPopup_v2.swf",
+    "gamepopups/GeoTargetedSaleCustomWelcomePopup_v3.swf",
+    "gamepopups/GotMailPopupContent.swf",
+    "gamepopups/IndyCarDanWheldonWhatsNewPopupContent.swf",
+    "gamepopups/MysteryBoxDiamondWhatsNewPopup.swf",
+    "gamepopups/NascarVideoLinkPopup.swf",
+    "gamepopups/NewTownRacingPopup.swf",
+    "gamepopups/NewUIPopup.swf",
+    "gamepopups/OrkutPromoPackage.swf",
+    "gamepopups/PirelliWhatsNewPopupContent.swf",
+    "gamepopups/PriiAnnouncePopup.swf",
+    "gamepopups/RacingHowToUseNitrousDialog.swf",
+    "gamepopups/StingerCharityCarPopup.swf",
+    "gamepopups/TestPopup.swf",
+    "gamepopups/VirtualItemFlowXPCollectionPopup.swf",
+    "gamepopups/WhatsNewJunkyardPopupContent.swf",
+    "gamepopups/Whats_New_NPC2_nascar_dot_com_02.swf",
+    "gamepopups/Whats_New_NPC4_Sunoco.swf",
+    "gamepopups/whats-new-restoration_11232011.swf",
+    "gamepopups/whats_new_indy_pagoda.swf",
+    "gamepopups/whats_new_nitto_big_rig.swf",
+    "gamepopups/whats_new_sunoco_tanker_02.swf"
+   ],
+   "partial": [
+    "gamepopups/CarShowInfoPopup.swf",
+    "gamepopups/ClearGarageFloorPopup.swf",
+    "gamepopups/DailyRewardsPopupV3.swf"
+   ]
+  },
+  "gameshow": {
+   "ok": [],
+   "missing": [
+    "gameshow/BuyTokensPopup.swf",
+    "gameshow/ExpirationPopup.swf",
+    "gameshow/InsufficientTokensPopup.swf",
+    "gameshow/JackpotInfoPopup.swf",
+    "gameshow/PlayConfirmPopup.swf",
+    "gameshow/PrizeClaimAndWonPopup_2.swf",
+    "gameshow/SavedTokensPopup.swf",
+    "gameshow/TokenConversionPopup.swf",
+    "gameshow/VIPInfoPopup.swf",
+    "gameshow/WelcomePopup_2.swf"
+   ],
+   "partial": []
+  },
+  "garagevalue": {
+   "ok": [],
+   "missing": [
+    "garagevalue/GarageValueSelfInfoPopup_v4.swf"
+   ],
+   "partial": [
+    "garagevalue/GarageValueTierLevelUpPopup_v2.swf"
+   ]
+  },
+  "ghostbusters": {
+   "ok": [],
+   "missing": [
+    "ghostbusters/BuildGhostbustersPrimerEctoCarPopup.swf",
+    "ghostbusters/CatchGhostsPopupContent.swf",
+    "ghostbusters/GhostBustersPrepPopup.swf",
+    "ghostbusters/GhostBustersProgressBar_v2.swf",
+    "ghostbusters/GhostBustersRaceFailPopup3.swf",
+    "ghostbusters/GhostBustersRaceSuccessPopup.swf",
+    "ghostbusters/GhostbustersAnswerCallPopup2.swf",
+    "ghostbusters/GhostbustersBuyCallPopup.swf",
+    "ghostbusters/GhostbustersCarBuildCompletePopup.swf",
+    "ghostbusters/GhostbustersCarPickerPopup.swf",
+    "ghostbusters/GhostbustersContainmentUnitPopupContent.swf",
+    "ghostbusters/GhostbustersContainmentUnitPrizeDetail.swf",
+    "ghostbusters/GhostbustersContainmentUnitPrizeOverview.swf",
+    "ghostbusters/GhostbustersGhostCaughtPopup.swf",
+    "ghostbusters/GhostbustersItemTutorialPopup.swf",
+    "ghostbusters/GhostbustersOutOfFuelPopup.swf",
+    "ghostbusters/GhostbustersPaintedCarBuildHintPopup.swf",
+    "ghostbusters/GhostbustersPrizeConfirmPopup.swf",
+    "ghostbusters/GhostbustersUIAssets.swf",
+    "ghostbusters/GhostbustersUserNeedsEctoPopup.swf",
+    "ghostbusters/Ghostbusters_Garage_Environment.swf",
+    "ghostbusters/assembleTeamBG.swf",
+    "ghostbusters/catchghosts/GhostbustersMinigameTutorialPopup.swf",
+    "ghostbusters/catchghosts/ProtonBeam.swf",
+    "ghostbusters/catchghosts/ProtonBeamTrap.swf",
+    "ghostbusters/catchghosts/Trap.swf",
+    "ghostbusters/constructionBG.swf"
+   ],
+   "partial": []
+  },
+  "indycar": {
+   "ok": [],
+   "missing": [
+    "indycar/IndyCarDialogBGBlueFlagSplash.swf",
+    "indycar/IndyCarNoWorkBayOrWorker.swf",
+    "indycar/IndyCarPitStopHelp.swf",
+    "indycar/IndyCarPitStopResultsBG.swf",
+    "indycar/IndyCarRaceIntroPopup.swf",
+    "indycar/IndyPitStopChallenge-Sunoco.swf",
+    "indycar/Indy_Pavilion_NPC.swf",
+    "indycar/assembleteam/indycarAssembleTeamBG.swf",
+    "indycar/construction/indycarCarLiftAngle.swf",
+    "indycar/construction/indycarConstructionBG.swf"
+   ],
+   "partial": []
+  },
+  "leaderboards": {
+   "ok": [
+    "leaderboards/coinsIcon.swf",
+    "leaderboards/leaderboardsBillboard.swf",
+    "leaderboards/leaderboardsCarListPopupContent.swf",
+    "leaderboards/pointsIcon.swf"
+   ],
+   "missing": [],
+   "partial": [
+    "leaderboards/leaderboardsClaimPrizePopupContent.swf",
+    "leaderboards/leaderboardsPopupContent_v2.swf",
+    "leaderboards/leaderboardsReqsPopupContent.swf",
+    "leaderboards/leaderboardsWeeklyPopupContent.swf"
+   ]
+  },
+  "locations": {
+   "ok": [],
+   "missing": [
+    "locations/AccessDeniedPopupGraphic.swf"
+   ],
+   "partial": [
+    "locations/LocationUnlockedPopupGraphic.swf"
+   ]
+  },
+  "military": {
+   "ok": [],
+   "missing": [
+    "military/black_mamba_animation.swf",
+    "military/honeyBadger_animation2.swf",
+    "military/tomahawk_animation.swf"
+   ],
+   "partial": []
+  },
+  "missions": {
+   "ok": [],
+   "missing": [
+    "missions/UserFunnelRestoreFiatPopup_v2.swf"
+   ],
+   "partial": []
+  },
+  "missionsystem": {
+   "ok": [],
+   "missing": [],
+   "partial": [
+    "missionsystem/MissionCompletedPopup.swf",
+    "missionsystem/MissionStatusPopup_v2.swf"
+   ]
+  },
+  "mysterybox": {
+   "ok": [
+    "mysterybox/MysteryBoxSlotMachine.swf"
+   ],
+   "missing": [],
+   "partial": []
+  },
+  "nascar": {
+   "ok": [],
+   "missing": [
+    "nascar/KillerPromoPopup.swf",
+    "nascar/NascarBuyLegendaryPopup.swf",
+    "nascar/NascarDaleJrKillerBuildPopup.swf",
+    "nascar/NascarGaragesSunoco_v12.swf",
+    "nascar/NascarGaveElbowGreasePopup.swf",
+    "nascar/NascarLegendaryCompletePopup.swf",
+    "nascar/NascarLegendaryCompletePopupConfetti.swf",
+    "nascar/NascarMissingCarBuildPopup.swf",
+    "nascar/NascarRaceResultsPopup.swf",
+    "nascar/NascarSunocoFuelClaimPopup.swf",
+    "nascar/assembleteam/nascarAssembleTeamBG.swf",
+    "nascar/construction/constructionBG.swf",
+    "nascar/construction/nascarCarLiftAngle.swf",
+    "nascar/construction/nascarElbowGrease.swf"
+   ],
+   "partial": []
+  },
+  "nascarsocialseries": {
+   "ok": [],
+   "missing": [
+    "nascarsocialseries/common/popups/nascarSocialSeriesAchievementPopup.swf"
+   ],
+   "partial": []
+  },
+  "nhra": {
+   "ok": [],
+   "missing": [
+    "nhra/nhraAssembleTeamBG.swf",
+    "nhra/nhraBuildAlreadyStartedPopupContent.swf",
+    "nhra/nhraBuildCompletePopupContent.swf",
+    "nhra/nhraBuildWelcomePopupContent2.swf",
+    "nhra/nhraCarPickerPopupContent.swf",
+    "nhra/nhraConstructionBG.swf",
+    "nhra/nhraEngineRebuildGameContent.swf",
+    "nhra/nhraEngineRebuildGameHelpPopupContent.swf",
+    "nhra/nhraEnvironment.swf",
+    "nhra/nhraGotSpeedBoostPopupContent2.swf",
+    "nhra/nhraGrandPrizePopupContent.swf",
+    "nhra/nhraNeedCarPopupContent.swf",
+    "nhra/nhraRacePrepPopupContent.swf",
+    "nhra/nhraRaceResultsPopupContent.swf",
+    "nhra/nhraRacingWelcomePopupContent.swf",
+    "nhra/nhraStarRatingPopupContent2.swf",
+    "nhra/nhraStartBuildPopupContent2.swf",
+    "nhra/nhraSuperPrizePopupContent.swf",
+    "nhra/nhraTrackSelectorContent.swf",
+    "nhra/nhraTutorialStep1PopupContent.swf",
+    "nhra/nhraTutorialStep2PopupContent.swf",
+    "nhra/nhraTutorialStep3PopupContent.swf",
+    "nhra/nhraUIAssets.swf",
+    "nhra/nhraWavingAvatar.swf",
+    "nhra/nhraWelcomePopupContent.swf"
+   ],
+   "partial": []
+  },
+  "pirelliworldchallenge": {
+   "ok": [],
+   "missing": [
+    "pirelliworldchallenge/PirelliWorldChallengeGarage_v3.swf"
+   ],
+   "partial": []
+  },
+  "preloader": {
+   "ok": [],
+   "missing": [
+    "preloader/PreloaderLatinFont.swf"
+   ],
+   "partial": []
+  },
+  "prius": {
+   "ok": [],
+   "missing": [
+    "prius/Prius3GPopup.swf",
+    "prius/PriusAssets_2010_03_07.swf",
+    "prius/PriusBonusFuelPopup.swf",
+    "prius/PriusCollectionPopup.swf",
+    "prius/PriusConceptCPopup_v2.swf",
+    "prius/PriusMissionChecklistPopup.swf",
+    "prius/PriusMissionRewardPopup.swf",
+    "prius/PriusMoneyTreeBonusPopup.swf",
+    "prius/PriusPHVPopup.swf",
+    "prius/PriusPizzaDeliveryPopup_v2.swf",
+    "prius/PriusRoadTripPopup_v2.swf",
+    "prius/PriusShowroom2.swf",
+    "prius/PriusVGiveawayPopup.swf",
+    "prius/PriusVPopup.swf",
+    "prius/PriusWelcomePopup.swf",
+    "prius/SharePriusVPopup.swf"
+   ],
+   "partial": []
+  },
+  "protoannouncement": {
+   "ok": [],
+   "missing": [
+    "protoannouncement/protoAnnouncementPopupContent2.swf"
+   ],
+   "partial": []
+  },
+  "seasonal": {
+   "ok": [],
+   "missing": [
+    "seasonal/EasterPrizePopup.swf"
+   ],
+   "partial": []
+  },
+  "special": {
+   "ok": [],
+   "missing": [
+    "special/reducedPrices_buycar.swf",
+    "special/reducedPrices_popup.swf"
+   ],
+   "partial": []
+  },
+  "thirdparty": {
+   "ok": [],
+   "missing": [
+    "thirdparty/japanrelief/JapanReliefAnnounce.swf",
+    "thirdparty/japanrelief/JapanReliefThanks.swf"
+   ],
+   "partial": []
+  },
+  "thisvsthat": {
+   "ok": [],
+   "missing": [
+    "thisvsthat/ThisVsThatEventInfoPopup.swf",
+    "thisvsthat/ThisVsThatIntroPopup.swf",
+    "thisvsthat/ThisVsThatNotificationPopup.swf",
+    "thisvsthat/ThisVsThatPickSidePopup3.swf",
+    "thisvsthat/ThisVsThatPrizePopup.swf",
+    "thisvsthat/ThisVsThatWinnerPopup.swf"
+   ],
+   "partial": []
+  },
+  "topgear": {
+   "ok": [],
+   "missing": [
+    "topgear/ExpressBuyToyotaPopup.swf",
+    "topgear/TopGearEnvironment.swf"
+   ],
+   "partial": []
+  },
+  "townracing": {
+   "ok": [
+    "townracing/racing_view_bottom_panel.swf",
+    "townracing/town_racing_ask_for_fuel.swf",
+    "townracing/town_racing_dialogs.swf"
+   ],
+   "missing": [],
+   "partial": [
+    "townracing/town_racing_buy_fuel_dialog.swf",
+    "townracing/town_racing_you_lose_dialog.swf",
+    "townracing/town_racing_you_win_dialog.swf"
+   ]
+  },
+  "trackracing": {
+   "ok": [],
+   "missing": [
+    "trackracing/daytona_wall_logo.swf",
+    "trackracing/indy_wall_logo.swf"
+   ],
+   "partial": []
+  },
+  "ui": {
+   "ok": [
+    "ui/serviceMenuIcon.swf"
+   ],
+   "missing": [],
+   "partial": []
+  },
+  "valentines": {
+   "ok": [],
+   "missing": [
+    "valentines/Valentines2013ContainerContent.swf",
+    "valentines/Valentines2013UiPopupContent.swf"
+   ],
+   "partial": []
+  }
+ }
+}

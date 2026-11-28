@@ -26,7 +26,7 @@ app.set('trust proxy', 'loopback');           // behind nginx / a local proxy
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${cfg.WKWK_ORIGIN}`);
+  res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${cfg.WKWK_ORIGIN}${cfg.FRAME_ORIGINS ? ' ' + cfg.FRAME_ORIGINS : ''}`);
   res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   next();
@@ -120,6 +120,8 @@ if (cfg.DEV_LOGIN) {
     session.issue(res, acc.id);
     res.json({ ok: true });
   });
+  // browser test kit (tools/testkit.js, window.ctTest), local development only
+  app.get('/dev/testkit.js', (req, res) => res.type('application/javascript').sendFile(path.join(cfg.ROOT, 'tools', 'testkit.js')));
 }
 app.post('/api/logout', (req, res) => { session.clear(res); res.json({ ok: true }); });
 

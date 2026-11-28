@@ -1,7 +1,15 @@
 #!/usr/bin/env node
-// Build the game's assets/ folder from the restoration workspace (the "scrapper" repo).
+// Build the game's assets/ folder (what the server serves) from the raw layers in source/.
 //
-//   node tools/build-assets.js /path/to/scrapper [--copy]
+//   node tools/build-assets.js [--copy]
+//
+// source/original     the first download of the game (engine, catalog, cdn, swflib, packs, css, js)
+// source/upstream     files the old server fetched later from the upstream copy of the game
+// source/fbgamesweb   mirror of cartown.fbgamesweb.com (real art where the first download had stand-ins)
+// source/cdn-dump     the original CDN dump (3D models, paint templates, item art, part zips)
+// source/overrides    our own HD art (converted items, wraps, paint templates, locations, wheels)
+// source/locales      extra languages (Indonesian)
+// source/images       logo
 //
 // Every asset family is merged from several layers, lowest priority first, so a later layer replaces an
 // earlier one file by file:
@@ -15,7 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SRC = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'scrapper'));
+const SRC = path.join(__dirname, '..', 'source');
 const OUT = path.join(__dirname, '..', 'assets');
 const COPY = process.argv.includes('--copy');
 let linked = 0, skipped = 0;
@@ -55,48 +63,48 @@ const O = (...p) => path.join(OUT, ...p);
 const step = (name, fn) => { const t = Date.now(); const l0 = linked; fn(); console.log(`${name}: ${linked - l0} files (${Date.now() - t} ms)`); };
 
 step('swflib', () => {
-  tree(S('downloaded_games/cache/swflib/cdn'), O('swflib/cdn'));
-  tree(S('downloaded_games/cache/swflib/main'), O('swflib/main'), p => p.includes('/CarTown'));   // the cache is shared with other games
-  tree(S('downloaded_games/car_town/cdn'), O('swflib/cdn'));   // the old /swflib route also looked here
-  tree(S('downloaded_games/car_town/swflib'), O('swflib'));
-  tree(S('downloaded_games/car_town_fbgw/swflib'), O('swflib'));
-  tree(S('cartown_hd_overrides/swflib'), O('swflib'));
+  tree(S('upstream/swflib/cdn'), O('swflib/cdn'));
+  tree(S('upstream/swflib/main'), O('swflib/main'));
+  tree(S('original/cdn'), O('swflib/cdn'));   // the old /swflib route also looked here
+  tree(S('original/swflib'), O('swflib'));
+  tree(S('fbgamesweb/swflib'), O('swflib'));
+  tree(S('overrides/swflib'), O('swflib'));
 });
 step('cdn', () => {
-  tree(S('downloaded_games/cache/cdn'), O('cdn'));
-  tree(S('downloaded_games/car_town/cdn'), O('cdn'));
-  tree(S('downloaded_games/car_town_fbgw/cdn'), O('cdn'));
+  tree(S('upstream/cdn'), O('cdn'));
+  tree(S('original/cdn'), O('cdn'));
+  tree(S('fbgamesweb/cdn'), O('cdn'));
   // graphics editor: paint templates (dump original over our generated ones), 3D models, thumbnails
-  const uvo = S('cartown_hd_overrides/uvguide');
+  const uvo = S('overrides/uvguide');
   if (fs.existsSync(uvo)) for (const f of fs.readdirSync(uvo)) {
     const m = f.match(/^(\d+)\.png$/); if (m) put(path.join(uvo, f), O('cdn/data/6/cars', m[1], 'uvguide.png'));
   }
-  const uvd = S('CarTownAssetServer/uvGuide');
+  const uvd = S('cdn-dump/uvGuide');
   if (fs.existsSync(uvd)) for (const f of fs.readdirSync(uvd)) {
     const m = f.match(/^(\d+)_uvGuide\d+\.png$/); if (m) put(path.join(uvd, f), O('cdn/data/6/cars', m[1], 'uvguide.png'));
   }
-  const lp = S('CarTownAssetServer/LoPoly');
+  const lp = S('cdn-dump/LoPoly');
   if (fs.existsSync(lp)) for (const f of fs.readdirSync(lp)) {
     const m = f.match(/^(\d+)_lopoly_dae\.zip$/); if (m) put(path.join(lp, f), O('cdn/data/6/cars', m[1], 'lopoly.zip'));
   }
-  tree(S('cartown_hd_overrides/ugg/s'), O('cdn/ugg/s'), p => fs.statSync(p).isDirectory() || p.endsWith('_th.png'));
+  tree(S('overrides/ugg/s'), O('cdn/ugg/s'), p => fs.statSync(p).isDirectory() || p.endsWith('_th.png'));
 });
-step('packs', () => tree(S('downloaded_games/car_town/packs'), O('packs')));
-step('catalog', () => tree(S('downloaded_games/car_town/catalog'), O('catalog')));
-step('locales', () => tree(S('cartown_locales'), O('locales')));
+step('packs', () => tree(S('original/packs'), O('packs')));
+step('catalog', () => tree(S('original/catalog'), O('catalog')));
+step('locales', () => tree(S('locales'), O('locales')));
 step('web', () => {
-  tree(S('downloaded_games/car_town/css'), O('web/css'));
-  put(S('downloaded_assets/images/car_town/ct-coche.webp'), O('web/img/ct-coche.webp'));
+  tree(S('original/css'), O('web/css'));
+  put(S('images/ct-coche.webp'), O('web/img/ct-coche.webp'));
 });
 step('engine', () => {
-  put(S('downloaded_games/car_town/car_town_engine_bundle.js'), O('engine/car_town_engine_bundle.js'));
-  put(S('downloaded_games/car_town/car_town_reflection.json'), O('engine/car_town_reflection.json'));
-  tree(S('downloaded_games/car_town/js'), O('web/js'));
+  put(S('original/car_town_engine_bundle.js'), O('engine/car_town_engine_bundle.js'));
+  put(S('original/car_town_reflection.json'), O('engine/car_town_reflection.json'));
+  tree(S('original/js'), O('web/js'));
 });
 step('meta', () => {
-  put(S('cartown_hd_overrides/ugg/wraps.json'), O('meta/wraps.json'));
-  put(S('cartown_hd_overrides/swflib/cdn/data/6/items/_convert_report.json'), O('meta/item_art_report.json'));
-  const st = S('downloaded_games/car_town_fbgw/swflib/cdn/ugg/st');
+  put(S('overrides/ugg/wraps.json'), O('meta/wraps.json'));
+  put(S('overrides/swflib/cdn/data/6/items/_convert_report.json'), O('meta/item_art_report.json'));
+  const st = S('fbgamesweb/swflib/cdn/ugg/st');
   const ids = fs.existsSync(st) ? fs.readdirSync(st).map(n => (n.match(/^(\d+)\.swf$/) || [])[1]).filter(Boolean).map(Number).sort((a, b) => a - b) : [];
   fs.mkdirSync(O('meta'), { recursive: true });
   fs.writeFileSync(O('meta/stickers.json'), JSON.stringify(ids));

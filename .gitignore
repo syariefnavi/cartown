@@ -1,7 +1,16 @@
 node_modules/
-assets/
-data/
 .env
 *.tmp
-.DS_Store
 *.log
+.DS_Store
+# game art the server serves (built by tools/build-assets.js)
+assets/
+# raw inputs of the asset tools: original download, mirrors, CDN dump, our HD art (big; copyrighted art)
+source/
+# saves, accounts, secrets
+data/
+# scrapper-era files kept for reference
+archive/
+# tool caches and image work folders
+tools/cache/
+tools/locations/

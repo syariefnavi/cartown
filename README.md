@@ -16,9 +16,22 @@ server/      the game server (Express)
   locales.js   extra languages (Indonesian)
 engine/      engine patches (applied in memory to assets/engine/car_town_engine_bundle.js at start)
 public/      game page, login page, top-up page, admin page
-assets/      all game art (built by tools/build-assets.js, ~1.2 GB, not in git)
+tools/       build-assets.js, check.js, the asset tools (converters, wraps, wheels, locations), test kit
+docs/        notes: hidden content, art status, original design and feature specs
+assets/      all game art the server serves (built from source/ by tools/build-assets.js, not in git)
+source/      raw art layers the build merges (not in git; copyrighted art):
+  original/    the first download of the game (engine, catalog, cdn, swflib, packs, css, js) - never edit
+  upstream/    files fetched later from the upstream copy of the game
+  fbgamesweb/  mirror of cartown.fbgamesweb.com (real art where the first download had stand-ins)
+  cdn-dump/    the original CDN dump (3D models, paint templates, item art, part zips)
+  overrides/   our own HD art (converted items, wraps, paint templates, locations, wheels) - wins over the rest
+  locales/     extra languages;  images/  logo
 data/        saves, accounts, settings, orders, secrets (not in git; back it up)
+archive/     the old multi-game workspace's Car Town files, kept for reference (not in git)
 ```
+
+Everything Car Town is in this folder (`docs/MOVED_FROM_SCRAPPER.md` lists what came from the old multi-game
+workspace). `source/` and `assets/` share files through hard links, so the art takes its space once.
 
 ## Run
 
@@ -29,10 +42,13 @@ npm run check
 npm start                   # or: pm2 start ecosystem.config.cjs
 ```
 
-Local development without wkwk.fun: `npm run dev` (adds a "Dev login" button; never in production).
+Local development without wkwk.fun: `npm run dev` (adds a "Dev login" button; never in production). On this Mac
+the game runs under pm2 as `cartown-hd` on http://localhost:3100 with `DEV_LOGIN=1` in `.env`; the games portal on
+localhost:3000 links here. The old single-player save is the dev player `brokbrok4000`.
 
-Assets come from the restoration workspace: `node tools/build-assets.js /path/to/scrapper` (hard links on the
-same disk; `--copy` for real copies). Deploy by copying the whole folder (rsync follows hard links as files).
+Art: tools write into `source/` (mostly `source/overrides/`), then `node tools/build-assets.js` refreshes `assets/`
+(hard links; `--copy` for real copies). Deploy by copying the folder without `source/` and `archive/` (rsync turns
+the hard links in `assets/` into files).
 
 Keep it to **one process**: saves are kept in memory and written to `data/` (no cluster mode).
 
