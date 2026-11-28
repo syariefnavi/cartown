@@ -40,7 +40,8 @@ module.exports = {
   ASSET_SECRET: secret('asset', 'ASSET_SECRET'),
   // wkwk.fun platform (login, friends, sharing). WKWK_GAME_SECRET must equal wkwk.fun's secret for this game.
   WKWK_ORIGIN: (process.env.WKWK_ORIGIN || 'https://wkwk.fun').replace(/\/$/, ''),
-  WKWK_API: (process.env.WKWK_API || process.env.WKWK_ORIGIN || 'https://wkwk.fun').replace(/\/$/, '') + '/api',
+  // wkwk.fun's backend: WKWK_API as given (e.g. https://api.wkwk.fun, which has no /api prefix), else <WKWK_ORIGIN>/api
+  WKWK_API: (process.env.WKWK_API || (process.env.WKWK_ORIGIN || 'https://wkwk.fun').replace(/\/$/, '') + '/api').replace(/\/$/, ''),
   WKWK_GAME_SLUG: process.env.WKWK_GAME_SLUG || 'cartown',
   WKWK_GAME_SECRET: process.env.WKWK_GAME_SECRET || '',
   // local development: allow /dev-login without wkwk.fun (never set in production)
