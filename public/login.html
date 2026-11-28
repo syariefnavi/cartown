@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car Town HD</title>
+<style>
+  :root { --bg: #0e141a; --card: #f7f3e8; --text: #2a2f38; --blue: #2d6fb6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg);
+    font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text); padding: 16px; }
+  .card { width: min(420px, 100%); background: var(--card); border: 3px solid var(--blue); border-radius: 16px; overflow: hidden; text-align: center; }
+  .head { background: linear-gradient(#4b93d8, #2d6fb6); color: #fff; padding: 14px; font-weight: 800; font-size: 1.2rem; }
+  .body { padding: 20px 18px 22px; }
+  img { width: 120px; height: auto; }
+  p { margin: 10px 0 16px; }
+  a.btn, button { display: inline-block; background: var(--blue); color: #fff; text-decoration: none; border: 0; border-radius: 10px;
+    padding: 10px 18px; font-weight: 700; cursor: pointer; font-size: 0.95rem; }
+  #dev { margin-top: 14px; display: none; gap: 8px; justify-content: center; }
+  #dev input { padding: 8px 10px; border-radius: 8px; border: 1px solid #c9c1aa; }
+  #msg { color: #8a5a00; min-height: 1.5em; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">Car Town HD</div>
+  <div class="body">
+    <img src="/assets/car_town/ct-coche.webp" alt="">
+    <p id="lead">Connecting to wkwk.fun…</p>
+    <a class="btn" id="play" href="__WKWK_ORIGIN__/apps/__WKWK_SLUG__/play" target="_top" style="display:none">Play on wkwk.fun</a>
+    <div id="dev"><input id="devname" placeholder="Dev player name" maxlength="24"><button id="devgo">Dev login</button></div>
+    <p id="msg"></p>
+  </div>
+</div>
+<script>
+  // Login: the wkwk.fun play page around us answers our "wkwk:ready" with a short-lived launch token
+  // ("wkwk:launch"); the server checks it and starts a game session, then the game loads.
+  const WK = '__WKWK_ORIGIN__';
+  const framed = window.parent && window.parent !== window;
+  const lead = document.getElementById('lead'), msg = document.getElementById('msg');
+  async function start(token) {
+    const r = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
+    if (r.ok) return location.reload();
+    const e = await r.json().catch(() => ({}));
+    msg.textContent = 'Login failed: ' + (e.error || r.status);
+  }
+  window.addEventListener('message', e => {
+    if (e.origin !== WK || !e.data || e.data.type !== 'wkwk:launch' || !e.data.token) return;
+    start(e.data.token);
+  });
+  if (framed) {
+    window.parent.postMessage({ type: 'wkwk:ready', game: '__WKWK_SLUG__' }, WK);
+    setTimeout(() => { if (!msg.textContent) { lead.textContent = 'Sign in on wkwk.fun to play.'; document.getElementById('play').style.display = ''; } }, 6000);
+  } else {
+    lead.textContent = 'Car Town is played on wkwk.fun with your wkwk.fun account.';
+    document.getElementById('play').style.display = '';
+  }
+  if ('__DEV_LOGIN__' === '1') {
+    document.getElementById('dev').style.display = 'flex';
+    document.getElementById('devgo').onclick = async () => {
+      const r = await fetch('/api/dev-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: document.getElementById('devname').value || 'Dev' }) });
+      if (r.ok) location.reload(); else msg.textContent = 'Dev login failed';
+    };
+  }
+</script>
+</body>
+</html>

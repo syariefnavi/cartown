@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Car Town HD</title>
+  <link rel="stylesheet" href="/games/car_town/css/shell.css">
+  <link rel="stylesheet" href="/games/car_town/css/game.css">
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b0f19;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .game-logo-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #60a5fa;
+    }
+
+    .user-pill {
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 0.3rem 0.8rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      color: #93c5fd;
+    }
+
+    #game-container {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0e141a;
+      overflow: hidden;
+    }
+
+    #game {
+      width: min(760px, calc(100vw - 16px));
+      height: min(700px, calc(100vh - 16px));
+      aspect-ratio: 760 / 700;
+      flex: 0 0 auto;
+      margin: 8px auto;
+      border: 1px solid rgba(255, 204, 0, 0.35);
+      border-radius: 10px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      position: relative;
+      background: #d2d2d2;
+    }
+
+    .mode-btn { white-space: nowrap; }
+
+    /* Settings (was the top bar): opened from the gear in the game's top-right tray, or Esc */
+    #ct-settings { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+      background: rgba(5, 10, 18, 0.55); padding: 16px; }
+    #ct-settings[hidden] { display: none; }
+    .ct-settings-panel { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: #f7f3e8;
+      color: #2a2f38; border: 3px solid #2d6fb6; border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      font-family: inherit; }
+    .ct-settings-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+      background: linear-gradient(#4b93d8, #2d6fb6); color: #fff; border-radius: 12px 12px 0 0; }
+    .ct-settings-head h2 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+    #ct-settings-close { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff; background: #d9442b; color: #fff;
+      font-size: 1rem; font-weight: 700; cursor: pointer; line-height: 1; }
+    .ct-set-body { padding: 8px 16px 14px; }
+    .ct-set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0;
+      border-bottom: 1px solid #e2dccb; flex-wrap: wrap; }
+    .ct-set-row > span:first-child { font-weight: 700; font-size: 0.92rem; }
+    .ct-settings-panel .display-mode-group { background: #e9e3d2; border-color: #d7cfb9; }
+    .ct-settings-panel .mode-btn { color: #4a5160; }
+    .ct-settings-panel .mode-btn:hover { color: #1d2430; background: rgba(0, 0, 0, 0.05); }
+    .ct-settings-panel .mode-btn.active { background: #2d6fb6; color: #fff; }
+    .ct-settings-panel #zoom-level-badge { color: #2d6fb6 !important; }
+    .ct-set-btn { background: #2d6fb6; color: #fff; border: 0; border-radius: 8px; padding: 0.4rem 0.8rem; font-weight: 700;
+      cursor: pointer; font-size: 0.85rem; }
+    .ct-set-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; flex-wrap: wrap; }
+    .ct-set-foot a { color: #2d6fb6; text-decoration: none; font-weight: 700; font-size: 0.88rem; }
+    .ct-settings-panel .user-pill { background: #e9e3d2; border-color: #d7cfb9; color: #4a5160; }
+
+    #game.is-widescreen {
+      width: 100% !important;
+      height: 100% !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+    }
+
+    #game canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block !important;
+      touch-action: none;
+      cursor: default;
+    }
+
+    .display-mode-group {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      gap: 2px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 0.25rem 0.55rem;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .mode-btn.active {
+      background: #3b82f6;
+      color: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Custom Retro Loading Screen */
+    #ct-custom-loader {
+      position: absolute;
+      inset: 0;
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      transition: opacity 0.5s ease-out;
+    }
+
+    #ct-custom-loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-box {
+      width: 460px;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .loader-logo {
+      width: 140px;
+      height: auto;
+      margin-bottom: 1.5rem;
+      filter: drop-shadow(0 0 25px rgba(59, 130, 246, 0.5));
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 1.25rem 0 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .progress-bar-fill {
+      width: 5%;
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+      border-radius: 6px;
+      transition: width 0.3s ease;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.8);
+    }
+
+    .loader-status {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="ct-settings" hidden role="dialog" aria-modal="true" aria-labelledby="ct-settings-title">
+    <div class="ct-settings-panel">
+      <div class="ct-settings-head">
+        <h2 id="ct-settings-title" data-en="Settings" data-id="Pengaturan">Settings</h2>
+        <button id="ct-settings-close" onclick="ctCloseSettings()" aria-label="Close">✕</button>
+      </div>
+      <div class="ct-set-body">
+        <div class="ct-set-row">
+          <span data-en="Screen" data-id="Layar">Screen</span>
+          <div class="display-mode-group">
+            <button id="btn-mode-classic" class="mode-btn active" onclick="setDisplayMode('showAll')" title="1:1 Authentic 760x700: sharp pixel-perfect aspect ratio matching official game">1:1</button>
+            <button id="btn-mode-wide" class="mode-btn" onclick="setDisplayMode('widescreen')" title="Widescreen: extended town view">Wide</button>
+            <button id="btn-mode-zoom" class="mode-btn" onclick="setDisplayMode('noBorder')" title="Zoom fill: preserve ratio and fill viewport">Fill</button>
+            <button id="btn-mode-fit" class="mode-btn" onclick="setDisplayMode('exactFit')" title="Stretch to fill entire window">Stretch</button>
+          </div>
+        </div>
+        <div class="ct-set-row">
+          <span data-en="Camera zoom" data-id="Zoom kamera">Camera zoom</span>
+          <div class="display-mode-group">
+            <button id="btn-zoom-out" class="mode-btn" onclick="ctZoomOut()" title="Zoom out">−</button>
+            <span id="zoom-level-badge" style="font-size: 0.82rem; font-weight: 700; padding: 0 0.4rem; min-width: 44px; text-align: center;">85%</span>
+            <button id="btn-zoom-in" class="mode-btn" onclick="ctZoomIn()" title="Zoom in">+</button>
+            <button id="btn-zoom-reset" class="mode-btn" onclick="ctResetZoom()" title="Reset to 100% (key 0)" data-en="Reset" data-id="Reset">Reset</button>
+          </div>
+        </div>
+        <div class="ct-set-row" title="Sharp renders at 2x pixel density. Use Fast if the game lags.">
+          <span data-en="Picture quality" data-id="Kualitas gambar">Picture quality</span>
+          <div class="display-mode-group">
+            <button id="btn-q-2" class="q-btn mode-btn" onclick="setHdQuality(2)" data-en="Sharp" data-id="Tajam">Sharp</button>
+            <button id="btn-q-1.5" class="q-btn mode-btn" onclick="setHdQuality(1.5)" data-en="Balanced" data-id="Seimbang">Balanced</button>
+            <button id="btn-q-1" class="q-btn mode-btn" onclick="setHdQuality(1)" data-en="Fast" data-id="Cepat">Fast</button>
+          </div>
+        </div>
+        <div class="ct-set-row" title="Original = Car Town's flat grass and roads. Textured = painted grass/road add-on (heavier to draw).">
+          <span data-en="Ground" data-id="Tanah">Ground</span>
+          <div class="display-mode-group">
+            <button id="btn-terrain-original" class="terrain-btn mode-btn" onclick="ctSetTerrain('original')" data-en="Original" data-id="Asli">Original</button>
+            <button id="btn-terrain-textured" class="terrain-btn mode-btn" onclick="ctSetTerrain('textured')" data-en="Textured" data-id="Bertekstur">Textured</button>
+          </div>
+        </div>
+        <div class="ct-set-row">
+          <span data-en="Language" data-id="Bahasa">Language</span>
+          <div class="display-mode-group">
+            <button id="btn-lang-en_US" class="lang-btn mode-btn" onclick="setGameLanguage('en_US')">English</button>
+            <button id="btn-lang-id_ID" class="lang-btn mode-btn" onclick="setGameLanguage('id_ID')">Indonesia</button>
+          </div>
+        </div>
+        <div class="ct-set-row">
+          <span data-en="Sound" data-id="Suara">Sound</span>
+          <!-- the engine puts its sound on/off button here instead of floating it over the game -->
+          <span id="ct-audio-slot" style="display:inline-flex"></span>
+          <style>#ct-audio-toggle.ct-audio--slot { width: 34px !important; height: 34px !important; border-radius: 8px; background-size: 20px 20px; background-color: #2d6fb6 !important; }</style>
+        </div>
+        <div class="ct-set-row">
+          <span data-en="Full screen" data-id="Layar penuh">Full screen</span>
+          <button class="ct-set-btn" onclick="toggleFullscreen()" data-en="On / off" data-id="Nyala / mati">On / off</button>
+        </div>
+        <div class="ct-set-foot">
+          <span class="user-pill" id="ct-driver-pill">Driver: brokbrok4000</span>
+          <a id="ct-wkwk-link" href="https://wkwk.fun/" target="_top" data-en="wkwk.fun" data-id="wkwk.fun">wkwk.fun</a>
+          <button class="ct-set-btn" onclick="ctOpenTopup()" data-en="Top up" data-id="Isi ulang">Top up</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="game-container">
+    <div id="game"></div>
+    <div id="flashObject" style="display:none;"></div>
+
+    <div id="ct-custom-loader">
+      <div class="loader-box">
+        <img class="loader-logo" src="/assets/car_town/ct-coche.webp" alt="Car Town">
+        <h2 style="font-size: 1.6rem; margin-bottom: 0.5rem; font-weight: 700;">Car Town is Starting...</h2>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <div class="loader-status" id="loader-status">Initializing Game Engine...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Car Town Boot Configuration -->
+  <script type="application/json" id="ct-boot">
+  {
+    "ok": true,
+    "flashvars": {
+      "bic": "1",
+      "bUrl": "/api/game/",
+      "cUrl": "/cdn/",
+      "cBack": "/api/game/",
+      "loc": "en_US",
+      "region": "US",
+      "cRegion": "US",
+      "platform": "FacebookGraphAPI",
+      "network": "Facebook",
+      "dtv": "6",
+      "fb_sig_user": "4506",
+      "fb_sig_session_key": "ek-KxIew5NwQftbH5ABIh2B48QylU-06",
+      "sid": "0"
+    },
+    "user": {
+      "id": "4506",
+      "name": "brokbrok4000"
+    }
+  }
+  </script>
+
+  <script>
+    // ── wkwk.fun platform bridge ─────────────────────────────────────────────────────────────────────────
+    // The game runs inside wkwk.fun's play page. Friends, sharing and invites are wkwk.fun's: the engine's own
+    // neighbour panel is switched off (engine patch platform-host-wkwk calls __ctPlatformHost instead) and its
+    // host requests are passed to the page around us, which shows its own UI and asks the player first.
+    (function () {
+      const boot = (() => { try { return JSON.parse(document.getElementById('ct-boot').textContent); } catch (e) { return {}; } })();
+      const plat = boot.platform || {};
+      const WK = plat.wkwkOrigin || 'https://wkwk.fun';
+      const framed = window.parent && window.parent !== window;
+      const toWkwk = (type, data) => { if (framed) window.parent.postMessage({ type, ...data }, WK); };
+      try { const a = document.getElementById('ct-wkwk-link'); if (a) { a.href = WK + '/apps/' + (plat.slug || 'cartown'); if (framed) a.style.display = 'none'; } } catch (e) {}
+      window.ctOpenTopup = function () {
+        if (framed) toWkwk('wkwk:topup', { url: location.origin + '/topup' });
+        else window.open('/topup', 'cartown_topup', 'width=520,height=720');
+      };
+      window.__ctPlatformHost = function () {
+        window.addEventListener('cartown:host', ev => {
+          const d = ev.detail || {}, name = String(d.name || ''), args = d.args || [];
+          if (name === 'wallPost' || /share|publish|feed/i.test(name)) {
+            const o = args.find(a => a && typeof a === 'object') || {};
+            toWkwk('wkwk:share', { title: String(o.name || o.title || 'Car Town').slice(0, 120), text: String(o.description || o.caption || '').slice(0, 500),
+              image: typeof o.picture === 'string' ? o.picture : '', link: WK + '/apps/' + (plat.slug || 'cartown') });
+          } else if (/invite|friend|gift|crew|neighbou?r/i.test(name)) {
+            toWkwk('wkwk:friends', { reason: name });
+          } else if (/credit|pay|buy|purchase|offer/i.test(name)) {
+            window.ctOpenTopup();
+          } else {
+            console.info('[CT-HD] host request', name);
+          }
+        });
+      };
+      // wkwk.fun may tell us friends changed (followed someone): reload the neighbour bar on next game start
+      window.addEventListener('message', e => {
+        if (e.origin !== WK || !e.data || typeof e.data !== 'object') return;
+        if (e.data.type === 'wkwk:topup-done') location.reload();
+      });
+    })();
+  </script>
+
+
+  <script>
+    // Flash Object & Game Container bridge stubs
+    const gameEl = document.getElementById('game');
+    if (gameEl) {
+      gameEl.sessionChange = function () {};
+      gameEl.handleJsEvent = function () {};
+      gameEl.uiResponse = function () {};
+      gameEl.logout = function () {};
+    }
+    const flashEl = document.getElementById('flashObject') || document.createElement('div');
+    flashEl.id = 'flashObject';
+    flashEl.sessionChange = gameEl ? gameEl.sessionChange : function () {};
+    flashEl.handleJsEvent = gameEl ? gameEl.handleJsEvent : function () {};
+    flashEl.uiResponse = gameEl ? gameEl.uiResponse : function () {};
+    flashEl.logout = gameEl ? gameEl.logout : function () {};
+
+    // Facebook JavaScript SDK & AS3 ActionScript Bridge stubs
+    window.FB = {
+      JSON: JSON,
+      init: function (opts) {},
+      Event: {
+        subscribe: function (event, cb) {}
+      },
+      Canvas: {
+        setAutoResize: function () {},
+        setSize: function () {}
+      },
+      login: function (cb, opts) {
+        if (typeof cb === 'function') cb({ session: { access_token: 'local_token', uid: '4506' } });
+      },
+      logout: function (cb) {
+        if (typeof cb === 'function') cb({});
+      },
+      ui: function (obj, cb) {
+        if (typeof cb === 'function') cb({ success: true });
+      },
+      getSession: function () {
+        return { access_token: 'local_token', uid: '4506' };
+      },
+      getLoginStatus: function (cb) {
+        if (typeof cb === 'function') cb({ session: { access_token: 'local_token', uid: '4506' } });
+      }
+    };
+
+    window.FBAS = {
+      swfObjectID: null,
+      setSWFObjectID: function (id) {
+        this.swfObjectID = id;
+        return true;
+      },
+      init: function (opts) {
+        if (typeof opts === 'string') {
+          try { opts = JSON.parse(opts); } catch (e) {}
+        }
+        window.FB.init(opts);
+        return true;
+      },
+      setCanvasAutoResize: function () {},
+      setCanvasSize: function () {},
+      login: function (opts) {},
+      addEventListener: function () {},
+      getLoginStatus: function () {
+        return { status: 'connected', authResponse: { accessToken: 'local_token', userID: '4506' } };
+      },
+      ui: function (params, callback) {
+        if (typeof callback === 'function') callback({ success: true });
+        return true;
+      },
+      getSwf: function () {
+        const el = document.getElementById(this.swfObjectID) || document.querySelector('canvas') || {};
+        if (!el.sessionChange) el.sessionChange = function () {};
+        if (!el.handleJsEvent) el.handleJsEvent = function () {};
+        if (!el.uiResponse) el.uiResponse = function () {};
+        if (!el.logout) el.logout = function () {};
+        return el;
+      },
+      updateSwfSession: function () {}
+    };
+
+    const fill = document.getElementById('progress-fill');
+    const statusText = document.getElementById('loader-status');
+    const loader = document.getElementById('ct-custom-loader');
+
+    function updateProgress(pct, text) {
+      fill.style.width = pct + '%';
+      if (text) statusText.textContent = text;
+    }
+
+    // HD: render the canvas at `quality` device pixels per CSS pixel (default 2 = Sharp).
+    // The engine uses min(max(1, devicePixelRatio), CT_MAX_DPR), so on a 1x screen we also
+    // raise the reported devicePixelRatio to supersample (browser downsamples = anti-aliasing).
+    // Also: vector-shape caches drawn with high smoothing (__CT_BITMAP_SHAPE_QUALITY), and the
+    // server patches the cache size cap 2048 -> 4096 px in the .hd.js bundle copy.
+    const REAL_DPR = window.devicePixelRatio || 1;
+    function readHdQuality() {
+      try {
+        const v = parseFloat(localStorage.getItem('cthd_max_dpr'));
+        if ([1, 1.5, 2].includes(v)) return v;
+      } catch (e) {}
+      return 2;
+    }
+    window.CT_MAX_DPR = readHdQuality();
+    // Bitmaps (cars, buildings) are drawn scaled; the canvas default smoothing quality is
+    // "low" (grainy when shrunk). On Sharp, every smoothed draw uses "medium" instead.
+    // Not "high": at 3200px canvases it made the GPU drop to ~17 fps (vs 30 with medium) and
+    // looked the same in a 4x close-up. Cached shape bitmaps still use high (drawn once).
+    (function () {
+      const P = CanvasRenderingContext2D.prototype;
+      const d = Object.getOwnPropertyDescriptor(P, 'imageSmoothingEnabled');
+      if (!d || !d.set) return;
+      Object.defineProperty(P, 'imageSmoothingEnabled', {
+        configurable: true,
+        get() { return d.get.call(this); },
+        set(v) {
+          d.set.call(this, v);
+          if (v && window.CT_MAX_DPR >= 2 && this.imageSmoothingQuality === 'low') this.imageSmoothingQuality = 'medium';
+        }
+      });
+    })();
+    window.__CT_BITMAP_SHAPE_QUALITY = 'high';
+    try {
+      Object.defineProperty(window, 'devicePixelRatio', {
+        configurable: true,
+        get: () => Math.max(REAL_DPR, window.CT_MAX_DPR || 1)
+      });
+    } catch (e) {}
+
+    // Game language: the engine reads flashvars.loc at boot (en_US ships with the game;
+    // id_ID is served by cartown_locales.js as English + cartown_locales/id_ID.json).
+    const GAME_LANGS = ['en_US', 'id_ID'];
+    function getGameLanguage() {
+      try { const v = localStorage.getItem('cthd_lang'); if (GAME_LANGS.includes(v)) return v; } catch (e) {}
+      return 'en_US';
+    }
+    function setGameLanguage(lang) {
+      if (!GAME_LANGS.includes(lang) || lang === getGameLanguage()) return;
+      try { localStorage.setItem('cthd_lang', lang); } catch (e) {}
+      location.reload();   // the engine only reads the language at boot
+    }
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.id === 'btn-lang-' + getGameLanguage()));
+
+    function setHdQuality(q) {
+      window.CT_MAX_DPR = q;
+      try { localStorage.setItem('cthd_max_dpr', String(q)); } catch (e) {}
+      if (window.flashPlayer && typeof window.flashPlayer.updateLayout === 'function') {
+        window.flashPlayer.updateLayout(true);
+      }
+      document.querySelectorAll('.q-btn').forEach(b => b.classList.toggle('active', b.id === 'btn-q-' + q));
+    }
+    document.querySelectorAll('.q-btn').forEach(b => b.classList.toggle('active', b.id === 'btn-q-' + window.CT_MAX_DPR));
+
+    // ---- HD widescreen layout ------------------------------------------------------------
+    // The game is built for a fixed 760 x 700 stage (GameBase.STAGE_WIDTH/HEIGHT). In
+    // widescreen the stage is scaled so 700 units fill the window height (CT_UI_SCALE, read by
+    // the patched engine), which makes the stage wider than 760. The original 760 box is then
+    // centred (CarTownMain.x), so popups, races and camera focus keep working, and only the
+    // HUD pieces that belong at a screen edge are pushed out to that edge.
+    // ---- Font fallbacks (engine patch font-fallback-stack) ----------------------------------
+    // Fonts embedded in the game's UI files are subsets (only the letters the original artwork
+    // used) registered under the real family name. For letters they lack, use a COMPLETE font
+    // of the same family before falling back to Arial, so one line never mixes two typefaces.
+    // CTEmbed fonts are the game's complete locale fonts; CTLocal* are this Mac's own copies.
+    (function () {
+      const locals = { 'CTLocal Arial Black': ['Arial Black', 'Arial-Black'],
+        'CTLocal Arial Narrow': ['Arial Narrow', 'ArialNarrow'],
+        'CTLocal Brush Script': ['Brush Script MT', 'Brush Script MT Italic', 'BrushScriptMT'] };
+      for (const [fam, names] of Object.entries(locals)) {
+        try {
+          const f = new FontFace(fam, names.map(n => `local("${n}")`).join(', '));
+          f.load().then(() => document.fonts.add(f)).catch(() => {});
+        } catch (e) {}
+      }
+      const ARIAL = '"Arial CTEmbed"';
+      const DOM_BOLD = '"DomDiagonal BT Bold CTEmbed"', DOM_REG = '"DomDiagonal BT Regular CTEmbed"';
+      const SWISS = '"Swiss 721 BT CTEmbed"', SWISS924 = '"Swiss924 BT CTEmbed"', LCD = '"LCD CTEmbed"';
+      const rules = [
+        // Arial Black titles ("2. Mediocre Garage", "Your Value:") stood out next to the game font:
+        // draw them in DomDiagonal Bold like the rest of the UI (third item: drop the original name)
+        [/^arial black$/i, DOM_BOLD, true],
+        [/^arial narrow/i, '"CTLocal Arial Narrow", ' + ARIAL],
+        [/^arial( bold)?$/i, ARIAL],
+        [/^brush script/i, '"CTLocal Brush Script"'],
+        [/^dom.*(bold|bd)/i, DOM_BOLD],
+        [/^dom$/i, DOM_BOLD],
+        [/^dom/i, DOM_REG],
+        [/^swis.*924|^swiss ?924/i, SWISS924],
+        [/^swis/i, SWISS],
+        [/^(lcd|score board)/i, LCD],
+      ];
+      window.__ctFontStack = function (name) {
+        if (!name || / CTEmbed$/.test(name)) return null;     // complete already: default stack
+        const r = rules.find(([re]) => re.test(name));
+        if (!r) return null;
+        if (r[2]) return `${r[1]}, Arial, sans-serif`;
+        return `"${name.replace(/["\\]/g, '')}", ${r[1]}, Arial, sans-serif`;
+      };
+    })();
+
+    // Pattern cache for bitmap-filled shapes (engine patch bitmap-fill-pattern-cache): one
+    // CanvasPattern per (source image/canvas, bitmap version, repeat) instead of one per draw.
+    // Tinted sources are separate canvases and untinted ones bump _version when pixels change,
+    // so a cached pattern is never stale.
+    (function () {
+      const cache = new WeakMap();
+      window.__ctPattern = function (ctx, src, repeat, bitmap) {
+        const ver = bitmap ? bitmap._version : 0, key = repeat ? 'r' : 'n';
+        let e = cache.get(src);
+        if (!e) { e = {}; cache.set(src, e); }
+        const hit = e[key];
+        if (hit && hit.ver === ver) return hit.pat;
+        const pat = ctx.createPattern(src, repeat ? 'repeat' : 'no-repeat') || 'rgba(0,0,0,0)';
+        e[key] = { ver, pat };
+        return pat;
+      };
+    })();
+
+    // Terrain textures (engine patches terrain-off-*): the engine carries a local add-on that paints
+    // textured grass / map / parking / road over the original art. 'original' (default) = add-on off,
+    // the real flat Car Town look; 'textured' = add-on on. ctSetTerrain(m) switches live; localStorage cthd_terrain.
+    (function () {
+      const read = () => { try { return localStorage.getItem('cthd_terrain') === 'textured' ? 'textured' : 'original'; } catch (e) { return 'original'; } };
+      let mode = read();
+      window.__ctTerrainOff = () => mode !== 'textured';
+      const mark = () => document.querySelectorAll('.terrain-btn').forEach(x => x.classList.toggle('active', x.id === 'btn-terrain-' + mode));
+      window.ctSetTerrain = m => { mode = m === 'textured' ? 'textured' : 'original'; try { localStorage.setItem('cthd_terrain', mode); } catch (e) {} mark(); return mode; };
+      mark();
+    })();
+
+    // Portraits (engine patches friend-picture-*-hook): FriendPicture drew a brown frame, black inside
+    // when there is no picture. Use the friends-bar art instead: its background + "?" silhouette below
+    // the photo, its grey-blue frame above it, and the photo fitted into the frame's opening.
+    window.__ctNoPic = function (fp) {
+      try {
+        if (!fp._frame$as || typeof FriendListSpriteGfx !== 'function') return;
+        let art = fp.__ctArt;
+        if (!art) {
+          const under = new FriendListSpriteGfx().getChildByName('picture');
+          const over = new FriendListSpriteGfx().getChildByName('picture');
+          if (!under || !over) return;
+          const fw = fp._frame$as.width || 49, fh = fp._frame$as.height || 50;
+          const sx = fw / under.width, sy = fh / under.height;
+          for (const c of [under, over]) { c.parent && c.parent.removeChild(c); c.scaleX = sx; c.scaleY = sy; c.x = 0; c.y = 0; }
+          // the copy above the photo keeps only its frame
+          for (let i = over.numChildren - 1; i >= 0; i--) if (over.getChildAt(i).name !== 'frame') over.getChildAt(i).visible = false;
+          const under_frame = under.getChildByName('frame'); if (under_frame) under_frame.visible = false;
+          const hole = under.getChildByName('picContainer');
+          const r = hole ? hole.getBounds(under) : { x: 4, y: 5, width: 55, height: 53 };
+          art = fp.__ctArt = { under, over, silhouette: hole, hole: { x: r.x * sx, y: r.y * sy, w: r.width * sx, h: r.height * sy } };
+          fp._frame$as.visible = false;
+          fp.addChildAt(under, 0);
+          fp.addChild(over);
+        }
+        const holder = fp._picHolder, photo = holder && holder.numChildren ? holder.getChildAt(0) : null;
+        const hasPic = !!(fp._picSquare && String(fp._picSquare).length);
+        if (art.silhouette) art.silhouette.visible = !photo;
+        if (photo) {
+          // fit the photo into the opening
+          holder.scaleX = holder.scaleY = 1;
+          const b = photo.getBounds(holder);
+          if (b.width > 0 && b.height > 0) {
+            holder.scaleX = art.hole.w / b.width; holder.scaleY = art.hole.h / b.height;
+            holder.x = art.hole.x - b.x * holder.scaleX; holder.y = art.hole.y - b.y * holder.scaleY;
+          }
+        } else if (!hasPic && art.silhouette) art.silhouette.visible = true;
+      } catch (e) {}
+    };
+
+    // Friendly Racing friend cards (engine patches race-card-pic-*): same grey-blue frame as customer
+    // portraits. The friends-bar art goes under the photo (background + "?" when there is no photo)
+    // and over it (frame only), sized to the brown UIPictureBg it replaces; the photo is fitted inside.
+    window.__ctRaceCardPic = function (card) {
+      try {
+        const gfx = card._gfx, holder = gfx && gfx.friendPicture;
+        if (!holder || typeof FriendListSpriteGfx !== 'function') return;
+        let art = card.__ctArt;
+        if (!art) {
+          let bg = null;
+          for (let i = 0; i < gfx.numChildren; i++) if (gfx.getChildAt(i).constructor.name === 'UIPictureBg') bg = gfx.getChildAt(i);
+          if (!bg) return;
+          const under = new FriendListSpriteGfx().getChildByName('picture');
+          const over = new FriendListSpriteGfx().getChildByName('picture');
+          if (!under || !over) return;
+          const r = bg.getBounds(gfx), sx = r.width / under.width, sy = r.height / under.height;
+          for (const c of [under, over]) { c.parent && c.parent.removeChild(c); c.scaleX = sx; c.scaleY = sy; c.x = r.x; c.y = r.y; }
+          for (let i = over.numChildren - 1; i >= 0; i--) if (over.getChildAt(i).name !== 'frame') over.getChildAt(i).visible = false;
+          const uf = under.getChildByName('frame'); if (uf) uf.visible = false;
+          const hole = under.getChildByName('picContainer');
+          const h = hole ? hole.getBounds(under) : { x: 4, y: 5, width: 55, height: 53 };
+          art = card.__ctArt = { silhouette: hole, hole: { x: r.x + h.x * sx, y: r.y + h.y * sy, w: h.width * sx, h: h.height * sy } };
+          bg.visible = false;
+          gfx.addChildAt(under, gfx.getChildIndex(bg));
+          gfx.addChildAt(over, gfx.getChildIndex(holder) + 1);
+        }
+        const photo = holder.numChildren ? holder.getChildAt(0) : null;
+        if (art.silhouette) art.silhouette.visible = !photo;
+        if (photo) {
+          holder.scaleX = holder.scaleY = 1;
+          const pb = photo.getBounds(holder);
+          if (pb.width > 0 && pb.height > 0) {
+            holder.scaleX = art.hole.w / pb.width; holder.scaleY = art.hole.h / pb.height;
+            holder.x = art.hole.x - pb.x * holder.scaleX; holder.y = art.hole.y - pb.y * holder.scaleY;
+          }
+        }
+      } catch (e) {}
+    };
+
+    // Friendly Racing "Invite Friends!" cards (engine patch invite-friend-pic-hook): replace the black
+    // picture panel with the friends-bar "?" silhouette in its grey-blue frame, same size and place.
+    window.__ctInvitePic = function (card) {
+      try {
+        const panel = card.imagePanel;
+        if (!panel || panel.__ctNoPic || typeof FriendListSpriteGfx !== 'function') return;
+        const pic = new FriendListSpriteGfx().getChildByName('picture');
+        if (!pic) return;
+        pic.parent && pic.parent.removeChild(pic);
+        const r = panel.getChildAt(0).getBounds(panel);          // the panel's own frame
+        pic.scaleX = r.width / pic.width; pic.scaleY = r.height / pic.height;
+        pic.x = r.x; pic.y = r.y;
+        for (let i = 0; i < panel.numChildren; i++) panel.getChildAt(i).visible = false;
+        panel.addChild(pic);
+        panel.__ctNoPic = pic;
+      } catch (e) {}
+    };
+
+    // Test Drive car picker (engine patches testdrive-*-hook): line the white car panel up with the
+    // header art and centre the cars in it (2 tutorial cars sat on the left of a 3-car strip).
+    window.__ctTestDriveBox = function (popup, box, gfx) {
+      try {
+        const g = gfx.getBounds(popup);
+        box.x = g.x; box.width = g.width;
+        popup.__ctBox = box;
+      } catch (e) {}
+    };
+    window.__ctTestDriveCars = function (popup) {
+      try {
+        const sc = popup._itemScroller, box = popup.__ctBox;
+        if (!sc || !box) return;
+        const view = sc._viewableWidth || 610, step = sc._itemSpacing || 200, per = sc._itemsPerPage || 3;
+        const n = (sc._items || []).length;
+        let x = box.x + (box.width - view) / 2;                   // centre the strip in the panel
+        if (n > 0 && n < per) x += (view - n * step) / 2;          // and a short row within the strip
+        sc.x = Math.round(x);
+      } catch (e) {}
+    };
+
+    // Smooth camera: the game redraws only on its 30 fps tick, so a camera drag (or glide) showed
+    // at most 30 positions a second. Whenever the camera has moved since the last check, redraw on
+    // the display's frame too (capped at ~60/s). Rendering does not advance animations.
+    (function () {
+      let lastKey = '', lastAt = 0;
+      const loop = () => {
+        requestAnimationFrame(loop);
+        try {
+          if (!window.flashPlayer || !flashPlayer.running || document.hidden) return;
+          const gb = typeof getGameBase === 'function' ? getGameBase() : null;
+          const gs = gb && typeof gb.getChildAt === 'function' && gb.numChildren ? gb.getChildAt(0) : null;
+          if (!gs) return;
+          const key = gs.x + ',' + gs.y + ',' + gs.scaleX;
+          const now = performance.now();
+          if (key === lastKey) return;
+          if (now - lastAt < 15) return;          // keep the key so the next frame still redraws
+          lastKey = key; lastAt = now;
+          flashPlayer.render();
+        } catch (e) {}
+      };
+      requestAnimationFrame(loop);
+    })();
+
+    // Grass border cache (engine patch grass-border-cache): the textured grass around the town
+    // was pattern-filled every frame. Render it once into a canvas the size of the target and
+    // blit that while the camera transform, canvas size and alpha are unchanged.
+    (function () {
+      const caches = new WeakMap();   // target canvas -> { canvas, ctx, key }
+      window.__ctGrassCache = function (raw, object, ctx, t, ct) {
+        const target = ctx.canvas;
+        const key = [target.width, target.height, t.a, t.b, t.c, t.d, t.tx, t.ty,
+          ct.alphaMultiplier, ctx.globalAlpha].join(',');
+        let c = caches.get(target);
+        if (!c) {
+          const canvas = document.createElement('canvas');
+          c = { canvas, ctx: canvas.getContext('2d'), key: '' };
+          caches.set(target, c);
+        }
+        if (c.key !== key) {
+          if (c.canvas.width !== target.width) c.canvas.width = target.width;
+          if (c.canvas.height !== target.height) c.canvas.height = target.height;
+          c.ctx.setTransform(1, 0, 0, 1, 0, 0);
+          c.ctx.clearRect(0, 0, c.canvas.width, c.canvas.height);
+          c.ctx.globalAlpha = ctx.globalAlpha;
+          c.ctx.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
+          raw(object, c.ctx, t, ct);
+          c.key = key;
+        }
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.drawImage(c.canvas, 0, 0);
+        ctx.restore();
+        return false;
+      };
+    })();
+
+    const CT_W = 760, CT_H = 700;
+    // x of a display object on the stage (sum of x up its parents; UI containers are unscaled).
+    // Used by engine patches that centre things with stage.stageWidth inside the shifted box.
+    window.__ctGX = function (o) {
+      let t = 0;
+      try { for (; o && o.parent; o = o.parent) t += o.x || 0; } catch (e) {}
+      return t;
+    };
+    const GRASS = 0x567a37;            // sampled from the town floor; fills past the map edge
+    const isWide = () => window.flashPlayer && flashPlayer.stage && flashPlayer.stage.scaleMode === 'noScale';
+    Object.defineProperty(window, 'CT_UI_SCALE', {
+      configurable: true,
+      get() {
+        const g = document.getElementById('game');
+        const w = (g && g.clientWidth) || CT_W, h = (g && g.clientHeight) || CT_H;
+        return Math.max(0.4, Math.min(h / CT_H, w / CT_W));
+      }
+    });
+    // HUD children to pin to the left / right screen edge (by class name).
+    const PIN_LEFT = new Set(['HudBalanceFB', 'XPGauge', 'LocButtonCollections', 'GVHudTierMeter', 'MissionDock', 'UITipBody']);
+    const PIN_RIGHT = new Set(['EnergyFuelHUDGauge', 'GameButton', 'SystemTray', 'PromoDock']);
+    const HUD_PARENTS = new Set(['Hud', 'CarTownControls']);
+    // breathing room between the pinned top HUD and the screen edges (stage units)
+    const HUD_INSET_X = 16, HUD_INSET_Y = 18;
+    function ctMain() {
+      try { return flashPlayer.stage.getChildAt(0).getChildAt(0); } catch (e) { return null; }
+    }
+    // Move a display object by `off` from where the game last put it. If the game repositions
+    // it (x differs from what we set), that becomes the new base.
+    // The engine rounds x (Flash twips), so compare with a tolerance and remember the
+    // read-back value; otherwise the offset is re-added every tick and the piece drifts away.
+    function pinX(o, off) {
+      if (o.__ctSetX === undefined) o.__ctBaseX = o.x;
+      else if (Math.abs(o.x - o.__ctSetX) > 0.5) {
+        // The game moved it. Either it placed it again in 760-box coordinates (base = x), or it nudged the
+        // pinned position: hover tweens like the fuel / XP gauge's transformAroundCenter work from the
+        // current x, so their x already includes our offset (base = x - offset). Taking x as the base there
+        // added the offset again every frame and the gauge ran off the screen. Use the reading that lands
+        // nearer the previous base.
+        const prevOff = o.__ctOffX === undefined ? off : o.__ctOffX;
+        const asBox = o.x, asPinned = o.x - prevOff;
+        o.__ctBaseX = Math.abs(asPinned - o.__ctBaseX) < Math.abs(asBox - o.__ctBaseX) ? asPinned : asBox;
+      }
+      o.__ctOffX = off;
+      const nx = o.__ctBaseX + off;
+      if (Math.abs(o.x - nx) > 0.05) o.x = nx;
+      o.__ctSetX = o.x;
+    }
+    // Same as pinX, vertically. Used to keep the bottom HUD on the screen bottom when the stage
+    // is taller than the game's 700 (phones in portrait, tall windows).
+    function pinY(o, off) {
+      if (o.__ctSetY === undefined || Math.abs(o.y - o.__ctSetY) > 0.5) o.__ctBaseY = o.y;
+      const ny = o.__ctBaseY + off;
+      if (Math.abs(o.y - ny) > 0.05) o.y = ny;
+      o.__ctSetY = o.y;
+    }
+    // Main-level HUD pieces that belong on the bottom edge of the screen.
+    const PIN_BOTTOM = new Set(['BottomNav']);
+    // Camera: the game frames its 760 box; on a wide stage keep the town floor covering the
+    // whole width (or centred when narrower). Only acts once the camera has been still for two
+    // ticks, so it never fights a drag, a zoom tween or the game's own camera moves.
+    let camLast = '';
+    function keepTownInView(sw) {
+      try {
+        const gb = getGameBase(), gs = gb && gb.getChildAt(0);
+        if (!gs || !gs.floor || gb.isDraggingMap) return;
+        const key = gs.x.toFixed(2) + ',' + gs.y.toFixed(2) + ',' + gs.scaleX.toFixed(4);
+        const settled = key === camLast;
+        camLast = key;
+        if (!settled) return;
+        const fb = gs.floor.getBounds(flashPlayer.stage);
+        let dx = 0;
+        if (fb.width <= sw) dx = (sw - fb.width) / 2 - fb.x;    // narrower: centre it
+        else if (fb.x > 0) dx = -fb.x;                           // gap on the left
+        else if (fb.x + fb.width < sw) dx = sw - (fb.x + fb.width); // gap on the right
+        if (Math.abs(dx) > 1) { gs.x += dx; camLast = ''; }
+      } catch (e) {}
+    }
+
+    // Full-screen scenes (Buy Car, races, ...) are extra CarTownMain children drawn in the
+    // 760 box. While one is open on a wide stage, dark side panels go right under it so the
+    // live town does not show through beside it (the HUD stays above them).
+    // TownRacingRollOverCarInfo: hover card for a parked car at a location (added straight to CarTownMain)
+    const MAIN_FIXED = new Set(['GameBase', 'BottomNav', 'CarTownControls', 'Hud', 'AdventuresContainerView', 'TownRacingRollOverCarInfo',
+      'GhostbustersCatchGhostVLeoGamespaceContainer', 'Sprite', 'PopupContainer', 'AdventuresTutorialContainer', 'Shape']);
+    const GAMEBASE_FIXED = new Set(['GameSpace', 'TaskManager', 'RaceManager', 'TownTransitionScreen', 'ActiveToolTip']);
+    let curtain = null, curtainKey = '', sceneOpen = false;
+    // The engine removes the fuel gauge for Buy Car / Edit Avatar and only its full Hud.show()
+    // adds it back; some exits (e.g. placing a car after buying) skip that, so the gauge stays
+    // gone. Back in the town (no scene open) with the XP gauge showing, or in a friend's garage,
+    // put it back.
+    // Custom graphics (Edit Car > Graphics): patch custom-graphics-part-compose calls __ctGfxPart for
+    // each painted car part (ColorCarPart.applyGraphic). The original built a LAYER-blend sprite with
+    // the whole 760x700 3D render, a mask and an ALPHA copy of the part; this runtime drew that wrong
+    // for ~2 s after each view change (grey mask, holes at the wheels) and empty for mirrored views.
+    // Here the part's piece of the render is cut out and limited to the part's shape in one bitmap.
+    //   view: the 3D render; a: view3D offset; n: the part's coords; mirror: view facing the other way
+    function composeGfxPart(part) {
+      const k = part.__ctGfx, out = k.bmp.bitmapData, base = part.base && part.base.bitmapData;
+      const ctx = out.context();
+      ctx.clearRect(0, 0, out.width, out.height);
+      if (k.mirror) {
+        // this runtime draws the other-side car where the normal view is, so flip it about its own bounds
+        const r = k.view.getColorBoundsRect(0xFF000000, 0, false);
+        const c = r.width > 0 ? 2 * r.x + r.width : k.view.width;
+        ctx.setTransform(-1, 0, 0, 1, c - k.ox, -k.oy);
+      } else {
+        ctx.setTransform(1, 0, 0, 1, -k.ox, -k.oy);
+      }
+      ctx.drawImage(k.view._getCanvas(), 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (base) {
+        ctx.globalCompositeOperation = 'destination-in';     // keep only the part's shape
+        ctx.drawImage(base._getCanvas(), 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      out.changed();
+    }
+    window.__ctGfxPart = function (part, view, a, n, mirror) {
+      const w = part._srcBmd.width, h = part._srcBmd.height;
+      const bmp = new Bitmap(new BitmapData(w, h, true, 0));
+      bmp.smoothing = true;
+      part.__ctGfx = { bmp, view, ox: n.x - a.x, oy: n.y - a.y, mirror: !!mirror };
+      try { composeGfxPart(part); } catch (e) { console.warn('[CT-HD] gfx part compose failed', e); }
+      return bmp;
+    };
+    window.__ctGfxRecompose = function (display) {
+      for (const p of display._gfxParts || []) {
+        if (p && p.__ctGfx) { try { composeGfxPart(p); } catch (e) {} }
+      }
+    };
+
+    // Low suspension (patch lowered-car-tuck-wheels): the body is already drawn `drop` px lower than at
+    // normal height; the near-side wheels come next, on top of it. Draw them into a separate layer, then
+    // hide each tire pixel the lowered fender now covers: the body is there (flat bitmap opaque) and that
+    // spot, `drop` px higher, was not tire (so at normal height it was visible body, i.e. the fender, not
+    // the wheel well the tire sits in front of). Transparent arch cut-outs keep the tire.
+    window.__ctTuckWheels = function (cd, angle, drop) {
+      const real = cd._flatBmp, flat = real && real.bitmapData;
+      if (!(drop >= 1) || !flat || !flat.width || !flat._getCanvas) return cd.handleOverbodyWheels(angle);
+      const layer = new BitmapData(flat.width, flat.height, true, 0);
+      cd._flatBmp = { bitmapData: layer };
+      try { cd.handleOverbodyWheels(angle); } finally { cd._flatBmp = real; }
+      try {
+        const fc = flat._getCanvas(), lc = layer._getCanvas(), W = fc.width, H = fc.height;
+        const dy = Math.round(drop * W / flat.width);
+        const lctx = lc.getContext('2d'), L = lctx.getImageData(0, 0, W, H), F = fc.getContext('2d').getImageData(0, 0, W, H);
+        const l = L.data, f = F.data;
+        for (let y = 0; y < H; y++) {
+          for (let x = 0, i = y * W * 4 + 3; x < W; x++, i += 4) {
+            if (!l[i] || !f[i]) continue;
+            const above = y >= dy ? l[i - dy * W * 4] : 0;
+            const cover = (f[i] / 255) * (1 - above / 255);   // how much fender is over this tire pixel
+            if (cover > 0) l[i] = Math.round(l[i] * (1 - cover)); // ImageData is straight alpha
+          }
+        }
+        lctx.putImageData(L, 0, 0);
+        layer.changed();
+        flat.context().drawImage(lc, 0, 0);
+        flat.changed();
+      } catch (e) {
+        console.warn('[CT-HD] tuck wheels failed', e);
+        try { flat.draw(layer); } catch (e2) {}
+      }
+      try { layer.dispose(); } catch (e) {}
+    };
+
+    function restoreFuelGauge(main) {
+      if (sceneOpen) return;
+      for (let i = 0; i < main.numChildren; i++) {
+        const hud = main.getChildAt(i);
+        if (hud.constructor.name !== 'Hud') continue;
+        const g = hud._energyFuelGauge, xp = hud._xpGauge;
+        // own town: the rest of the top HUD is showing. Friend's garage: the engine means to show
+        // your fuel there too (Hud showHud: isUserGarage && !isSelf -> showFuelMeter) but it gets lost.
+        const ownHud = xp && xp.parent === hud;
+        const friendGarage = hud._isUserGarage && !hud._isSelf;
+        if (g && !g.parent && (ownHud || friendGarage) && hud.visible && hud.alpha > 0) hud.addChild(g);
+        return;
+      }
+    }
+    // pages that must stay where the game draws them on tall screens (no vertical centring)
+    const NO_VCENTER = new Set(['EditGarageFrame', 'EditGaragePanel']);
+    // Scenes whose backdrop is one full 760x700 picture (the car shop): stretch that picture over
+    // the whole screen instead of showing dark side panels. Only the backdrop is stretched; the
+    // car, its floor ellipse and the panels stay at their size in the 760 box.
+    // Edit Car and the avatar / worker editor: their backdrop is EditBG, one 760x700 vector picture
+    // (sky and floor) as their first child.
+    const STRETCH_BG = new Set(['BuyCar', 'EditCar', 'EditAvatar']);
+    function stretchSceneBg(anchor, half, extraH) {
+      if (!STRETCH_BG.has(anchor.constructor.name)) return;
+      let bmp = null;
+      if (anchor.constructor.name !== 'BuyCar') {
+        const bg = anchor.numChildren && anchor.getChildAt(0);
+        if (!bg || bg.constructor.name !== 'EditBG') return;
+        completeShopFloor(anchor);
+        const sx = (CT_W + 2 * half) / CT_W, sy = (CT_H + extraH) / CT_H;
+        const x = -half - (anchor.x || 0), y = -(anchor.y || 0);
+        if (Math.abs(bg.scaleX - sx) > 1e-3 || Math.abs(bg.scaleY - sy) > 1e-3 ||
+            Math.abs(bg.x - x) > 0.5 || Math.abs(bg.y - y) > 0.5) {
+          bg.scaleX = sx; bg.scaleY = sy; bg.x = x; bg.y = y;
+        }
+        // the avatar editor's toolbox is drawn cut off on its left: it belongs on the screen's left edge
+        for (let i = 1; i < anchor.numChildren; i++) {
+          const c = anchor.getChildAt(i);
+          if (c.constructor.name === 'AvatarToolBoxGraphic') { pinX(c, x); break; }
+        }
+        return;
+      }
+      const look = (o, d) => {
+        for (let i = 0; !bmp && i < (o.numChildren | 0); i++) {
+          const c = o.getChildAt(i), bd = c.bitmapData;
+          // the shop draws its backdrop as a thin gradient strip scaled up to 760 wide
+          if (bd && c.__ctBase === undefined && bd.width * c.scaleX >= 740 && bd.height * c.scaleY >= 600)
+            c.__ctBase = [bd.width * c.scaleX, bd.height * c.scaleY];
+          if (bd && c.__ctBase) bmp = c;
+          else if (d < 2) look(c, d + 1);
+        }
+      };
+      look(anchor, 0);
+      if (!bmp) return;
+      completeShopFloor(bmp.parent);
+      let ox = 0, oy = 0;                       // bitmap parent's origin in CarTownMain coords
+      for (let p = bmp.parent; p && p !== anchor.parent; p = p.parent) { ox += p.x; oy += p.y; }
+      const bd = bmp.bitmapData;
+      const sx = (CT_W + 2 * half) / bd.width, sy = (CT_H + extraH) / bd.height;
+      if (Math.abs(bmp.scaleX - sx) > 1e-3 || Math.abs(bmp.scaleY - sy) > 1e-3 ||
+          Math.abs(bmp.x - (-half - ox)) > 0.5 || Math.abs(bmp.y + oy) > 0.5) {
+        bmp.scaleX = sx; bmp.scaleY = sy; bmp.x = -half - ox; bmp.y = -oy;
+        try { bmp.smoothing = true; } catch (e) {}
+      }
+    }
+    // The shop's floor ellipse (460x74 picture at the box's left edge) is cut where the 760 box
+    // starts; on a wide backdrop that cut shows. The ellipse is symmetric, so its missing left end
+    // is its right end mirrored: build that strip once and put it just left of the picture.
+    function completeShopFloor(holder) {
+      for (let i = 0; i < (holder.numChildren | 0); i++) {
+        const e = holder.getChildAt(i), bd = e.bitmapData;
+        if (!bd || bd.width !== 460 || bd.height !== 74 || e.__ctMirror) continue;
+        e.__ctMirror = true;
+        try {
+          const W = bd.width, H = bd.height, top = [];
+          for (let x = 0; x < W; x++) {
+            let t = H; for (let y = 0; y < H; y++) if ((bd.getPixel32(x, y) >>> 24) > 40) { t = y; break; }
+            top.push(t);
+          }
+          let c2 = 0, bestErr = Infinity;   // 2 x centre with the best left/right match
+          for (let k = W / 2; k <= W * 1.2; k++) {
+            let s = 0, n = 0;
+            for (let x = 0; x < W; x++) { const m = k - x; if (m >= 0 && m < W) { s += Math.abs(top[x] - top[m]); n++; } }
+            if (n > W / 2 && s / n < bestErr) { bestErr = s / n; c2 = k; }
+          }
+          const miss = W - 1 - c2;                     // pixels missing left of x=0 (mirror of x=W-1)
+          if (bestErr > 0.5 || miss < 2 || miss > W) return;
+          const out = new BitmapData(miss, H, true, 0);
+          for (let i2 = 0; i2 < miss; i2++) {
+            // dst x = i2 - miss  <-  src x = c2 - (i2 - miss)
+            for (let y = 0; y < H; y++) out.setPixel32(i2, y, bd.getPixel32(Math.min(W - 1, c2 - (i2 - miss)), y));
+          }
+          const b = new Bitmap(out);
+          b.name = 'ctHdFloorEnd'; b.x = e.x - miss * e.scaleX; b.y = e.y; b.scaleX = e.scaleX; b.scaleY = e.scaleY;
+          holder.addChildAt(b, holder.getChildIndex(e) + 1);
+        } catch (err) {}
+        return;
+      }
+    }
+    function updateSceneCurtain(main, wide, half, extraH = 0) {
+      // tall screens: scenes are drawn in the top 700; move them to the vertical middle
+      let dy = wide ? Math.round(extraH / 2) : 0;
+      // a scene is an extra CarTownMain child (Buy Car, ...) or a page that replaces the
+      // town inside GameBase (races); for the latter the panels go just above GameBase.
+      let anchor = null;
+      for (let i = 0; i < main.numChildren; i++) {
+        const c = main.getChildAt(i);
+        if (c !== curtain && c.visible && !MAIN_FIXED.has(c.constructor.name)) { anchor = c; break; }
+      }
+      let aboveGameBase = false;
+      if (anchor) pinY(anchor, NO_VCENTER.has(anchor.constructor.name) ? 0 : dy);
+      if (anchor && wide) stretchSceneBg(anchor, half, extraH);
+      if (!anchor) {
+        const gb = (() => { try { return getGameBase(); } catch (e) { return null; } })();
+        if (gb && gb.parent === main) {
+          for (let i = 0; i < gb.numChildren; i++) {
+            const c = gb.getChildAt(i);
+            // race pages paint a full-width background and track (patch race-bg-full-width),
+            // so they run edge to edge without side panels
+            const isRace = typeof globalThis.RacingPage === 'function' && c instanceof globalThis.RacingPage;
+            if (c.visible && !isRace && !GAMEBASE_FIXED.has(c.constructor.name)) {
+              // Edit Garage is a frame around the live garage: leave it where the game puts it
+              if (NO_VCENTER.has(c.constructor.name)) dy = 0; else pinY(c, dy);
+              anchor = gb; aboveGameBase = true; break;
+            }
+          }
+        }
+      }
+      sceneOpen = !!anchor;
+      const want = wide && (half > 0 || dy > 0) && !!anchor;
+      if (!want) {
+        if (curtain && curtain.parent) curtain.parent.removeChild(curtain);
+        return;
+      }
+      if (!curtain) {
+        try { curtain = new Shape(); curtain.name = 'ctHdCurtain'; } catch (e) { return; }
+      }
+      const key = half + 'x' + CT_H + 'x' + extraH + 'x' + dy;
+      if (key !== curtainKey) {
+        const g = curtain.graphics, full = CT_W + 2 * half;
+        g.clear();
+        g.beginFill(0x0e141a, 0.94);
+        if (half > 0) {
+          g.drawRect(-half, dy, half, CT_H);
+          g.drawRect(CT_W, dy, half, CT_H);
+        }
+        if (dy > 0) {
+          g.drawRect(-half, 0, full, dy);                          // above the scene
+          g.drawRect(-half, dy + CT_H, full, extraH - dy);         // below it
+        }
+        g.endFill();
+        curtainKey = key;
+      }
+      // under a main-level scene, or right above GameBase for a race page
+      const wantIdx = () => main.getChildIndex(anchor) + (aboveGameBase ? 1 : -1);
+      if (curtain.parent !== main || main.getChildIndex(curtain) !== wantIdx()) {
+        if (curtain.parent) curtain.parent.removeChild(curtain);
+        main.addChildAt(curtain, main.getChildIndex(anchor) + (aboveGameBase ? 1 : 0));
+      }
+    }
+
+    // Zoom-out limit: never show past the edge of the map (town, friend garage or a place like
+    // Tony's Pizza; all are 3000 wide). The smallest allowed zoom step becomes the exact zoom at
+    // which the map's background fills the view in width and height, measured from the current
+    // map each time (16:9 at 1315 wide: 44% instead of 40%). Lower steps are not reachable.
+    let zoomBaseLevels = null;
+    function limitZoomOut(sw) {
+      try {
+        const gb = getGameBase(), gs = gb && gb.getChildAt(0);
+        if (!gb || !gb._zoomLevels || !gb._zoomRange || !gs || !gs.floor) return;
+        const L = gb._zoomLevels;
+        if (!zoomBaseLevels) zoomBaseLevels = L.slice();
+        for (let i = 0; i < L.length; i++) L[i] = zoomBaseLevels[i];     // start from the game's steps
+        let min = 0;
+        const r = gs.floor.getBGRect ? gs.floor.getBGRect(gs) : null;
+        if (sw && r && r.width > 0 && r.height > 0) {
+          const viewH = CT_H + (window.CT_EXTRA_H || 0);
+          const fit = Math.max(sw / r.width, viewH / r.height) * 1.002;   // tiny margin: no 1px sliver
+          while (min < L.length - 1 && L[min] < fit - 1e-4) min++;
+          // the step just below the first one that fits becomes the exact fit
+          if (min > 0 && L[min] - fit > 0.01) { min--; L[min] = Math.min(fit, L[min + 1]); }
+        }
+        if (gb._zoomRange.min !== min) gb._zoomRange.min = min;
+        // check the real scale (the game can reset the camera after a zoom call during startup)
+        const now = performance.now();
+        if (gs.scaleX < gb._zoomLevels[min] - 0.001 && !gb.isDraggingMap && now - (limitZoomOut.last || 0) > 1000) {
+          limitZoomOut.last = now;
+          // instant (no tween): sets scale and y; keepTownInView then fixes x
+          if (typeof gb.instantZoomTo === 'function') gb.instantZoomTo(min); else gb.zoomTo(min);
+          if (typeof updateZoomBadge === 'function') setTimeout(() => updateZoomBadge(min), 400);
+        }
+      } catch (e) {}
+    }
+
+    // Start zoom: the engine opens at 40%; the HD page opens at 67% (or the zoom the player
+    // last chose with the - / + buttons), never below limitZoomOut's minimum. Runs once per
+    // page load, after the town exists and the game has placed its camera.
+    let startZoomDone = false, startZoomSeen = 0, startZoomTarget = 0, garageCentred = false;
+
+    // After the start zoom, frame the player's garage once: garage pad (GameSpace.floorPlane)
+    // centred horizontally, ~200 units from the top so the intersection shows below it
+    // (the framing of the original at its default zoom). Later drags/zooms are left alone.
+    const GARAGE_VIEW_Y = 200;
+    function centreGarageOnce(sw) {
+      if (garageCentred || !startZoomDone) return;
+      try {
+        const gb = getGameBase(), gs = gb && gb.getChildAt(0);
+        const pad = gs && (gs.floorPlane || gs._floorPlane);
+        if (!pad || gb.isDraggingMap) return;
+        if (Math.abs(gs.scaleX - startZoomTarget) > 0.001) return;      // zoom tween still running
+        const key = gs.x.toFixed(2) + ',' + gs.y.toFixed(2);
+        if (centreGarageOnce.last !== key) { centreGarageOnce.last = key; return; }   // wait until still
+        const b = pad.getBounds(flashPlayer.stage);
+        gs.x += sw / 2 - (b.x + b.width / 2);
+        gs.y += GARAGE_VIEW_Y - (b.y + b.height / 2);
+        garageCentred = true;
+        camLast = '';
+      } catch (e) {}
+    }
+    function applyStartZoom() {
+      if (startZoomDone) return;
+      try {
+        const gb = getGameBase(), gs = gb && gb.getChildAt && gb.getChildAt(0);
+        if (!gs || !gs.floor || !gb._zoomLevels || typeof gb.zoomTo !== 'function') return;
+        if (++startZoomSeen < 5) return;          // ~1 s after the town appears
+        let idx = DEFAULT_ZOOM_IDX;
+        try {
+          const saved = parseInt(localStorage.getItem('cthd_zoom_idx'), 10);
+          if (saved >= 0 && saved < gb._zoomLevels.length) idx = saved;
+        } catch (e) {}
+        idx = Math.max(idx, (gb._zoomRange && gb._zoomRange.min) || 0);
+        startZoomDone = true;
+        startZoomTarget = gb._zoomLevels[idx];
+        if (Math.abs(gs.scaleX - gb._zoomLevels[idx]) > 0.001) gb.zoomTo(idx);
+        setTimeout(() => updateZoomBadge(idx), 400);
+      } catch (e) {}
+    }
+
+    // Town Racing locations (Lou's Diner, Coffee Shop, …): the game opens them framed on the lower
+    // part of the 3000×2200 background, so the building at the top is off-screen. Once per visit,
+    // after the camera settles, frame the point 40% down the background at the view centre
+    // (never leaving a gap above or below the art). Later drags are left alone.
+    let lastLocation = null, locationFramed = false, locationKey = '';
+    function frameLocationOnce(sw) {
+      try {
+        const gb = getGameBase(), gs = gb && gb.getChildAt(0);
+        const loc = gs && gs._interactiveGarage;
+        if (loc !== lastLocation) { lastLocation = loc; locationFramed = false; locationKey = ''; }
+        if (!loc || locationFramed || gb.isDraggingMap) return;
+        const key = gs.x.toFixed(2) + ',' + gs.y.toFixed(2) + ',' + gs.scaleX.toFixed(4);
+        if (key !== locationKey) { locationKey = key; return; }          // wait until still
+        const b = loc.getBounds(flashPlayer.stage);
+        // wait for the 3000×2200 background itself (before it loads the bounds are much smaller)
+        if (!(b.height > 2000 * gs.scaleX)) return;
+        const viewH = CT_H;
+        const top = Math.min(0, Math.max(viewH - b.height, viewH / 2 - 0.4 * b.height));
+        gs.y += top - b.y;
+        gs.x += sw / 2 - (b.x + b.width / 2);
+        locationFramed = true;
+        camLast = '';
+      } catch (e) {}
+    }
+
+    // The in-game fullscreen button sets the stage to showAll (Flash-era behaviour), which drops
+    // widescreen: the 760 box sits at the left with grey beside it. While Widescreen is the
+    // chosen mode, put noScale + TL back whenever the game changes it.
+    function keepWidescreenMode() {
+      try {
+        const st = window.flashPlayer && flashPlayer.stage;
+        if (!st || (localStorage.getItem('cthd_scale_mode') || 'widescreen') !== 'widescreen') return;
+        if (st.scaleMode !== 'noScale' || st.align !== 'TL') {
+          st.align = 'TL';
+          st.scaleMode = 'noScale';
+          if (typeof flashPlayer.updateLayout === 'function') flashPlayer.updateLayout(true);
+        }
+      } catch (e) {}
+    }
+    document.addEventListener('fullscreenchange', () => {
+      // the game reacts to the same event; check again after it has run
+      [0, 50, 250, 800].forEach(t => setTimeout(() => { keepWidescreenMode(); applyWideLayout(); }, t));
+    });
+
+    function applyWideLayout() {
+      keepWidescreenMode();
+      installSettingsGear();
+      const main = ctMain();
+      if (!main) return;
+      const wide = isWide();
+      const sw = wide ? flashPlayer.stage.stageWidth : CT_W;
+      const half = Math.max(0, Math.round((sw - CT_W) / 2));
+      if (main.x !== half) main.x = half;
+      window.CT_BOX_X = half;   // read by engine patches that place things inside the box (race bg, FOUL)
+      // visible width for the patched zoom clamp; re-run the clamp when it changes
+      window.CT_VIEW_W = sw;   // read by the patched zoom clamp and map drag bounds
+      limitZoomOut(wide ? sw : 0);
+      applyStartZoom();
+      centreGarageOnce(sw);
+      frameLocationOnce(sw);
+      if (wide) keepTownInView(sw);
+      // extra height below the 700 box (portrait phones): pull the bottom HUD down to the edge
+      const extraH = wide ? Math.max(0, Math.round(flashPlayer.stage.stageHeight - CT_H)) : 0;
+      window.CT_EXTRA_H = extraH;
+      for (let i = 0; i < main.numChildren; i++) {
+        const box = main.getChildAt(i);
+        if (PIN_BOTTOM.has(box.constructor.name)) pinY(box, extraH);
+      }
+      const inX = wide ? HUD_INSET_X : 0, inY = wide ? HUD_INSET_Y : 0;
+      for (let i = 0; i < main.numChildren; i++) {
+        const box = main.getChildAt(i);
+        if (!HUD_PARENTS.has(box.constructor.name)) continue;
+        pinY(box, inY);   // top HUD a little down from the top edge
+        for (let j = 0; j < box.numChildren; j++) {
+          const c = box.getChildAt(j), n = c.constructor.name;
+          if (PIN_LEFT.has(n)) pinX(c, -half + inX);
+          else if (PIN_RIGHT.has(n)) pinX(c, half - inX);
+        }
+      }
+      // Popup dimmers: PopupContainer's cover Shapes are drawn at the 760 box's left edge,
+      // either 760 wide or stage wide depending on the popup. Stretch each one over the
+      // whole screen (its own unscaled width -> stage width) and pull it back to x = -half.
+      for (let i = 0; i < main.numChildren; i++) {
+        const box = main.getChildAt(i);
+        if (box.constructor.name !== 'PopupContainer') continue;
+        for (let j = 0; j < box.numChildren; j++) {
+          const c = box.getChildAt(j);
+          // a cover is a plain filled rectangle (Shape or childless Sprite)
+          const n = c.constructor.name, cmds = c.graphics && c.graphics._commands;
+          if (n !== 'Shape' && n !== 'Sprite') continue;
+          if ((c.numChildren | 0) > 0 || !cmds || cmds.length > 3 || !cmds.some(k => k.type === 'rect')) continue;
+          let w = 0;
+          try { w = c.getBounds(c).width; } catch (e) {}
+          if (w < CT_W - 20) continue;          // not a full-screen cover
+          const sx = wide ? sw / w : 1;
+          if (Math.abs(c.scaleX - sx) > 0.001) c.scaleX = sx;
+          pinX(c, -half);
+        }
+      }
+      // Stage-level popup layers (AdvancedPopupManager adds them to the stage itself): the
+      // popup is centred by the game, but its dark cover is a fixed 760 x 700 at x = 0.
+      const stage = flashPlayer.stage;
+      for (let i = 1; i < stage.numChildren; i++) {
+        const layer = stage.getChildAt(i);
+        if (!layer.visible || layer.constructor.name === 'ToolTip') continue;
+        for (let j = 0; j < (layer.numChildren | 0); j++) {
+          const c = layer.getChildAt(j);
+          let r = null;
+          try { r = c.getBounds(c); } catch (e) {}
+          if (!r || r.width < CT_W - 20 || r.height < CT_H - 50 || Math.abs(c.x) > 1) continue;
+          // only a plain filled rectangle (a cover), never real popup content
+          const cmds = c.graphics && c.graphics._commands;
+          if ((c.numChildren | 0) > 0 || !cmds || cmds.length > 3 || !cmds.some(k => k.type === 'rect')) continue;
+          const sx = wide ? sw / r.width : 1;
+          if (Math.abs(c.scaleX - sx) > 0.001) c.scaleX = sx;
+        }
+      }
+      updateSceneCurtain(main, wide, half, extraH);
+      restoreFuelGauge(main);
+      // the renderer clears with backgroundOverride ?? stage.color
+      const bg = wide ? GRASS : 0xd2d2d2;
+      if (flashPlayer.backgroundOverride !== bg) flashPlayer.backgroundOverride = bg;
+    }
+    setInterval(applyWideLayout, 200);
+    window.addEventListener('resize', () => requestAnimationFrame(applyWideLayout));
+
+    function setDisplayMode(mode) {
+      const gameEl = document.getElementById('game');
+      if (mode === 'widescreen') {
+        if (gameEl) gameEl.classList.add('is-widescreen');
+        if (window.flashPlayer && window.flashPlayer.stage) {
+          window.flashPlayer.stage.align = 'TL';
+          window.flashPlayer.stage.scaleMode = 'noScale';
+        }
+      } else {
+        if (gameEl) gameEl.classList.remove('is-widescreen');
+        if (window.flashPlayer && window.flashPlayer.stage) {
+          window.flashPlayer.stage.align = '';
+          window.flashPlayer.stage.scaleMode = mode;
+        }
+      }
+      localStorage.setItem('cthd_scale_mode', mode);
+      document.querySelectorAll('.mode-btn:not(.q-btn):not(.lang-btn):not(.terrain-btn)').forEach(btn => btn.classList.remove('active'));
+      const activeId = mode === 'widescreen' ? 'btn-mode-wide' : (mode === 'noBorder' ? 'btn-mode-zoom' : (mode === 'exactFit' ? 'btn-mode-fit' : 'btn-mode-classic'));
+      const activeBtn = document.getElementById(activeId);
+      if (activeBtn) activeBtn.classList.add('active');
+    }
+
+    function toggleDpr() {
+      const current = window.CT_MAX_DPR || 1.0;
+      const next = current <= 1.0 ? 2.0 : 1.0;
+      window.CT_MAX_DPR = next;
+      localStorage.setItem('cthd_max_dpr', String(next));
+      if (window.flashPlayer && typeof window.flashPlayer.updateLayout === 'function') {
+        window.flashPlayer.updateLayout(true);
+      }
+      const btn = document.getElementById('btn-dpr-toggle');
+      if (btn) {
+        if (next === 1.0) {
+          btn.textContent = '⚡ 60 FPS';
+          btn.style.color = '#34d399';
+        } else {
+          btn.textContent = '✨ Retina 2x';
+          btn.style.color = '#60a5fa';
+        }
+      }
+    }
+
+    try {
+      if (!localStorage.getItem('cthd_scale_v2')) {
+        localStorage.setItem('cthd_scale_mode', 'widescreen');
+        localStorage.setItem('cthd_scale_v2', '1');
+      }
+    } catch (e) {}
+
+    function syncDisplayModeUi() {
+      const mode = localStorage.getItem('cthd_scale_mode') || 'widescreen';
+      const gameEl = document.getElementById('game');
+      if (mode === 'widescreen') {
+        if (gameEl) gameEl.classList.add('is-widescreen');
+      } else {
+        if (gameEl) gameEl.classList.remove('is-widescreen');
+      }
+      document.querySelectorAll('.mode-btn:not(.q-btn):not(.lang-btn):not(.terrain-btn)').forEach(btn => btn.classList.remove('active'));
+      const activeId = mode === 'widescreen' ? 'btn-mode-wide' : (mode === 'noBorder' ? 'btn-mode-zoom' : (mode === 'exactFit' ? 'btn-mode-fit' : 'btn-mode-classic'));
+      const activeBtn = document.getElementById(activeId);
+      if (activeBtn) activeBtn.classList.add('active');
+    }
+
+    // Zoom Management
+
+    function getGameBase() {
+      try {
+        const stage = window.flashPlayer?.stage;
+        return stage?.getChildAt(0)?.getChildAt(0)?.getChildAt(0) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Engine zoom levels are GameBase._zoomLevels = [0.26, 0.4, 2/3, 1]; show the real scale.
+    const DEFAULT_ZOOM_IDX = 2;   // 67%, the engine's own _defaultZoomIdx (it starts at 40%)
+    function updateZoomBadge(idx) {
+      const badge = document.getElementById('zoom-level-badge');
+      if (!badge) return;
+      const gb = getGameBase();
+      let scale = null;
+      if (gb && gb._zoomLevels) scale = gb._zoomLevels[typeof idx === 'number' ? idx : gb._curZoomIdx];
+      if (scale == null && gb && gb._gameSpace) scale = gb._gameSpace.scaleX;
+      badge.textContent = (scale == null ? '--' : Math.round(scale * 100)) + '%';
+    }
+    function saveZoomIdx() {
+      const gb = getGameBase();
+      if (gb && typeof gb._curZoomIdx === 'number') {
+        try { localStorage.setItem('cthd_zoom_idx', String(gb._curZoomIdx)); } catch (e) {}
+      }
+    }
+
+    function ctZoomIn() {
+      const gb = getGameBase();
+      if (gb && typeof gb.zoomIn === 'function') {
+        gb.zoomIn();
+        saveZoomIdx();
+        setTimeout(updateZoomBadge, 40);
+      }
+    }
+
+    function ctZoomOut() {
+      const gb = getGameBase();
+      if (gb && typeof gb.zoomOut === 'function') {
+        gb.zoomOut();
+        saveZoomIdx();
+        setTimeout(updateZoomBadge, 40);
+      }
+    }
+
+    function ctResetZoom() {
+      const gb = getGameBase();
+      if (gb && typeof gb.zoomTo === 'function' && gb._zoomLevels) {
+        const idx = gb._zoomLevels.indexOf(1);   // 100%
+        gb.zoomTo(idx);
+        saveZoomIdx();
+        updateZoomBadge(idx);
+      }
+    }
+
+    window.addEventListener('ct_zoom_change', (e) => {
+      if (e.detail && typeof e.detail.idx === 'number') {
+        updateZoomBadge(e.detail.idx);
+      }
+    });
+
+    // No mouse-wheel zoom: zoom only with the in-game + / − buttons (and the header ones).
+    // The wheel is left to the engine, which uses it to scroll lists.
+
+    // Keyboard Zoom Shortcuts (+ / - / 0)
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === '+' || e.key === '=') {
+        ctZoomIn();
+      } else if (e.key === '-' || e.key === '_') {
+        ctZoomOut();
+      } else if (e.key === '0') {
+        ctResetZoom();
+      }
+    });
+
+    // ── Settings (the old top bar) ─────────────────────────────────────────────────────────────────────────
+    // Opened from a gear in the game's own top-right tray (it takes the slot of the old Flash "quality" button,
+    // which does nothing here: the picture quality is in the settings) or with Esc; closed with ✕, Esc or a
+    // click outside the panel.
+    function ctApplySettingsLang() {
+      const id = getGameLanguage() === 'id_ID';
+      document.querySelectorAll('#ct-settings [data-en]').forEach(el => { el.textContent = id ? el.dataset.id : el.dataset.en; });
+    }
+    function ctOpenSettings() { ctApplySettingsLang(); document.getElementById('ct-settings').hidden = false; }
+    function ctCloseSettings() { document.getElementById('ct-settings').hidden = true; }
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      const d = document.getElementById('ct-settings');
+      if (d.hidden) ctOpenSettings(); else ctCloseSettings();
+    });
+    document.getElementById('ct-settings').addEventListener('click', e => { if (e.target.id === 'ct-settings') ctCloseSettings(); });
+
+    let ctTray = null, ctGear = null;
+    function findTray(o, d) {
+      for (let i = 0; i < (o.numChildren | 0); i++) {
+        const c = o.getChildAt(i);
+        if (c.constructor.name === 'SystemTray') return c;
+        if (d < 4) { const t = findTray(c, d + 1); if (t) return t; }
+      }
+      return null;
+    }
+    function installSettingsGear() {
+      if (ctGear && ctGear.stage) return;
+      try {
+        if (!ctTray || !ctTray.stage) ctTray = findTray(flashPlayer.stage, 0);
+        const holder = ctTray && ctTray.numChildren ? ctTray.getChildAt(0) : null;
+        const q = holder && holder._children.find(c => c.constructor.name === 'BtnQuality');
+        if (!q) return;
+        const gear = new Sprite();
+        gear.name = 'ctHdSettingsGear';
+        if (q.numChildren) gear.addChild(q.getChildAt(0));          // the tray's own button square
+        const g = new Shape(), gr = g.graphics;
+        gr.beginFill(0xe4e9ee, 1);
+        const teeth = 8, ro = 7.4, ri = 5.6;
+        for (let i = 0; i <= teeth * 4; i++) {
+          const a = (i / (teeth * 4)) * Math.PI * 2 - Math.PI / 2;
+          const r = (i % 4 === 1 || i % 4 === 2) ? ro : ri;
+          if (i === 0) gr.moveTo(Math.cos(a) * r, Math.sin(a) * r); else gr.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        gr.endFill();
+        gr.beginFill(0x55606c, 1);
+        gr.drawCircle(0, 0, 2.6);
+        gr.endFill();
+        gear.addChild(g);
+        gear.x = q.x; gear.y = q.y;
+        gear.buttonMode = true; gear.useHandCursor = true; gear.mouseChildren = false;
+        for (const t of ['click', 'mouseDown', 'mouseUp']) {
+          gear.addEventListener(t, ev => { try { ev.stopPropagation(); } catch (e) {} if (t === 'click') ctOpenSettings(); });
+        }
+        q.visible = false; q.mouseEnabled = false;
+        holder.addChild(gear);
+        ctGear = gear;
+      } catch (e) { console.warn('[CT-HD] settings gear', e); }
+    }
+
+    function toggleFullscreen() {
+      const elem = document.documentElement;
+      if (!document.fullscreenElement) {
+        elem.requestFullscreen().catch(err => alert(err.message));
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    async function ensureBootConfig() {
+      const bootEl = document.getElementById('ct-boot');
+      let bootData = null;
+      try {
+        bootData = JSON.parse(bootEl.textContent);
+      } catch (e) {}
+
+      if (!bootData || !bootData.flashvars || !bootData.flashvars.fb_sig_session_key) {
+        try {
+          updateProgress(10, "Fetching live Car Town session...");
+          const res = await fetch('/api/cartown/boot');
+          const data = await res.json();
+          if (data && data.flashvars) {
+            bootEl.textContent = JSON.stringify(data);
+          }
+        } catch (e) {
+          console.warn("Could not refresh boot config:", e);
+        }
+      }
+      // apply the chosen game language
+      try {
+        const data = JSON.parse(bootEl.textContent);
+        if (data && data.flashvars) {
+          data.flashvars.loc = getGameLanguage();
+          bootEl.textContent = JSON.stringify(data);
+        }
+      } catch (e) {}
+    }
+
+    async function launchCarTown() {
+      try {
+        await ensureBootConfig();
+        updateProgress(15, "Loading reflection metadata (2.5 MB)...");
+        
+        // Setup CarTownBoot interface expected by the runtime
+        window.CarTownBoot = {
+          early: {},
+          manifest: {
+            bundle: {
+              url: "/games/car_town/car_town_engine_bundle.hd.js"
+            },
+            reflection: {
+              url: "/games/car_town/car_town_reflection.json"
+            }
+          },
+          mark: (name) => console.log("[CarTownBoot Mark]:", name),
+          stage: (text) => updateProgress(60, text),
+          progress: (val) => updateProgress(Math.round(val * 100)),
+          done: () => {
+            updateProgress(100, "Starting Car Town Canvas...");
+            setTimeout(() => loader.classList.add('hidden'), 500);
+          },
+          fail: (msg, detail) => {
+            console.error("[CarTownBoot Fail]:", msg, detail);
+            statusText.innerHTML = `<span style="color: #ef4444;">Error: ${msg}</span>`;
+          }
+        };
+
+        updateProgress(35, "Injecting ActionScript/WebGL Runtime Bundle (25.6 MB)...");
+        
+        const script = document.createElement('script');
+        script.src = "/games/car_town/car_town_engine_bundle.hd.js";
+        script.onload = async () => {
+          updateProgress(75, "Booting Car Town World...");
+          console.log("[*] Engine bundle loaded! Booting CarTown...");
+          
+          if (typeof window.bootCarTown === 'function') {
+            try {
+              const preferredScale = localStorage.getItem('cthd_scale_mode') || 'widescreen';
+              await window.bootCarTown({
+                container: "game",
+                boot: window.CarTownBoot,
+                scaleMode: preferredScale === 'widescreen' ? 'noScale' : preferredScale,
+                align: preferredScale === 'widescreen' ? 'TL' : ''
+              });
+              // The engine resets scaleMode during startup; re-apply the saved mode once it settles.
+              const applySavedMode = () => setDisplayMode(localStorage.getItem('cthd_scale_mode') || 'widescreen');
+              applySavedMode();
+              setTimeout(applySavedMode, 1500);
+              setTimeout(applySavedMode, 5000);
+              updateZoomBadge();
+              setTimeout(updateZoomBadge, 1000);
+              updateProgress(100, "Ready!");
+              setTimeout(() => loader.classList.add('hidden'), 600);
+            } catch (err) {
+              console.error("bootCarTown error:", err);
+              // Canvas may already have attached
+              setTimeout(() => loader.classList.add('hidden'), 1200);
+            }
+          } else {
+            console.warn("bootCarTown function not found directly on window, checking runtime...");
+            setTimeout(() => loader.classList.add('hidden'), 1200);
+          }
+        };
+        script.onerror = (e) => {
+          statusText.innerHTML = `<span style="color: #ef4444;">Failed to load Car Town engine bundle.</span>`;
+        };
+        document.body.appendChild(script);
+
+      } catch (err) {
+        console.error("Launch error:", err);
+        statusText.innerHTML = `<span style="color: #ef4444;">${err.message}</span>`;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', launchCarTown);
+  </script>
+</body>
+</html>

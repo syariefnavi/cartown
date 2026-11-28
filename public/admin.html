@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car Town Admin</title>
+<style>
+  :root { --bg: #f4f5f7; --card: #fff; --text: #1d2430; --muted: #667085; --line: #e3e6eb; --accent: #e8572a; --ok: #1f9d55; --warn: #b7791f; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #12161c; --card: #1b2129; --text: #e7ebf0; --muted: #98a2b3; --line: #2a323d; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .name { flex: 1; min-width: 0; }
+  .name b { display: block; font-weight: 600; }
+  .note { color: var(--muted); font-size: 13px; }
+  .note.warn { color: var(--warn); }
+  .days { width: 64px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+  .switch { position: relative; width: 44px; height: 24px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; }
+  .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 12px; transition: background .15s; }
+  .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .switch input:checked + span { background: var(--ok); }
+  .switch input:checked + span::after { transform: translateX(20px); }
+  .token { display: flex; gap: 8px; flex-wrap: wrap; }
+  .token input { flex: 1; min-width: 200px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
+  button { padding: 8px 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+  #status { min-height: 20px; color: var(--muted); margin: 8px 0 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Car Town events</h1>
+  <p class="sub">Switch events and features on or off. Changes are saved at once; players see them the next time the game loads.</p>
+  <section id="login">
+    <h2>Admin token</h2>
+    <div class="token">
+      <input id="tok" type="password" autocomplete="off" placeholder="Admin token (ADMIN_TOKEN, or data/secrets.json "admin")">
+      <button id="go">Open</button>
+    </div>
+    <p id="status"></p>
+  </section>
+  <div id="panels" class="hidden">
+    <section><h2>Adventures</h2><div id="adventures"></div></section>
+    <section><h2>Places (GPS / town)</h2><div id="locations"></div></section>
+    <section><h2>Features</h2><div id="features"></div></section>
+    <section><h2>Top-up orders</h2><div id="orders"><p class="note">No orders yet.</p></div></section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let token = '';
+try { token = localStorage.getItem('ctAdminToken') || ''; } catch (e) {}
+$('tok').value = token;
+
+async function api(method, body) {
+  const r = await fetch('/api/admin/events', {
+    method, headers: { 'x-admin-token': token, 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401) throw new Error('Wrong token');
+  if (!r.ok) throw new Error('Server error ' + r.status);
+  return r.json();
+}
+
+function row(kind, it) {
+  const d = document.createElement('div');
+  d.className = 'row';
+  const name = document.createElement('div');
+  name.className = 'name';
+  const b = document.createElement('b'); b.textContent = it.name + (kind !== 'features' ? '  #' + it.id : '');
+  name.append(b);
+  if (it.note) {
+    const n = document.createElement('div');
+    n.className = 'note' + (it.playable === false ? ' warn' : '');
+    n.textContent = it.note;
+    name.append(n);
+  }
+  d.append(name);
+  if (kind === 'adventures') {
+    const days = document.createElement('input');
+    days.type = 'number'; days.min = 1; days.max = 365; days.value = it.days; days.className = 'days'; days.title = 'Days it runs when switched on';
+    days.addEventListener('change', () => send({ adventures: { [it.id]: { days: +days.value } } }));
+    d.append(days);
+  }
+  const sw = document.createElement('label');
+  sw.className = 'switch';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.checked = it.enabled; cb.setAttribute('aria-label', it.name);
+  cb.addEventListener('change', () => send({ [kind]: { [it.id]: { enabled: cb.checked } } }));
+  sw.append(cb, document.createElement('span'));
+  d.append(sw);
+  return d;
+}
+
+function render(data) {
+  for (const k of ['adventures', 'locations', 'features']) {
+    const box = $(k);
+    box.textContent = '';
+    for (const it of data[k]) box.append(row(k, it));
+  }
+  $('panels').classList.remove('hidden');
+  $('status').textContent = 'Saved settings version ' + data.version + '.';
+}
+
+async function send(patch) {
+  $('status').textContent = 'Saving…';
+  try { render(await api('POST', patch)); } catch (e) { $('status').textContent = e.message; }
+}
+
+async function loadOrders() {
+  const r = await fetch('/api/admin/orders', { headers: { 'x-admin-token': token } });
+  if (!r.ok) return;
+  const list = await r.json(), box = $('orders');
+  if (!list.length) return;
+  box.textContent = '';
+  for (const o of list) {
+    const d = document.createElement('div'); d.className = 'row';
+    const name = document.createElement('div'); name.className = 'name';
+    const b = document.createElement('b'); b.textContent = o.id + ' · player ' + o.user + ' · ' + o.package;
+    const n = document.createElement('div'); n.className = 'note'; n.textContent = o.status + ' · ' + o.currency + ' ' + o.price + ' · ' + new Date(o.created).toLocaleString();
+    name.append(b, n); d.append(name);
+    if (o.status === 'pending') for (const act of ['approve', 'reject']) {
+      const btn = document.createElement('button'); btn.textContent = act === 'approve' ? 'Paid: credit it' : 'Reject';
+      if (act === 'reject') btn.style.background = '#667085';
+      btn.onclick = async () => { if (act === 'approve' && !confirm('Credit order ' + o.id + ' to player ' + o.user + '?')) return;
+        await fetch('/api/admin/orders/' + encodeURIComponent(o.id) + '/' + act, { method: 'POST', headers: { 'x-admin-token': token } }); loadOrders(); };
+      d.append(btn);
+    }
+    box.append(d);
+  }
+}
+
+async function open() {
+  token = $('tok').value.trim();
+  try { localStorage.setItem('ctAdminToken', token); } catch (e) {}
+  $('status').textContent = 'Loading…';
+  try { render(await api('GET')); loadOrders(); } catch (e) { $('status').textContent = e.message; $('panels').classList.add('hidden'); }
+}
+$('go').addEventListener('click', open);
+$('tok').addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
+if (token) open();
+</script>
+</body>
+</html>

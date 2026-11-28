@@ -1,0 +1,7 @@
+node_modules/
+assets/
+data/
+.env
+*.tmp
+.DS_Store
+*.log

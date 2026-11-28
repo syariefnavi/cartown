@@ -1,0 +1,400 @@
+/**
+ * Car Town HD engine patches.
+ *
+ * /cartown-hd loads /games/car_town/car_town_engine_bundle.hd.js, which server.js builds in
+ * memory from the untouched downloaded_games/car_town/car_town_engine_bundle.js by applying
+ * the PATCHES below (exact string replace, every occurrence). /cartown keeps the original.
+ *
+ * Adding a patch:
+ *   1. Find the exact text in the RAW bundle (not the deobfuscated copy):
+ *        node tools/cartown_hd/find.js 'snippet'   -> shows raw + readable context
+ *   2. Add { id, why, from, to } below. `from` must be raw-bundle text; keep it short but unique.
+ *   3. Check: node tools/cartown_hd/verify.js     -> every patch matched, syntax OK
+ *      (the server reloads this file automatically; no pm2 restart needed)
+ *
+ * Rules: never edit the original bundle; a patch that breaks syntax makes the server fall back
+ * to the unpatched engine (and verify.js fails), so /cartown-hd never goes grey.
+ */
+const fs = require('fs');
+const vm = require('vm');
+
+const PATCHES = [
+  {
+    id: 'platform-host-wkwk',
+    why: 'Standalone build: the engine ships fbgamesweb\'s own neighbour panel (search by name, requests, invite links, gifts, photos) and starts polling its APIs from installNeighborsPanel. Friends come from wkwk.fun now, so when the page provides __ctPlatformHost the panel is not installed and the page routes the "cartown:host" events (invite, ask for gifts, wall posts) to wkwk.fun.',
+    from: 'function WIa(){',
+    to: 'function WIa(){if(globalThis.__ctPlatformHost){globalThis.__ctPlatformHost();return}',
+  },
+  {
+    id: 'shape-cache-4096',
+    why: 'Vector-shape raster cache was capped at 2048 px; zoomed-in / 2x art came out blurry.',
+    from: 'BBa=2048',
+    to: 'BBa=4096',
+  },
+  {
+    id: 'servertime-fallback',
+    why: 'StaticData.serverTime is injected late; an XP gain at login threw on serverNow and skipped level-ups.',
+    from: 'this.serverTime.serverNow.time<=PriusHelper.PRII_ANNOUNCE_TIME',
+    to: '(this.serverTime||ServerTime.getInstance()).serverNow.time<=PriusHelper.PRII_ANNOUNCE_TIME',
+  },
+  {
+    id: 'ui-scale-noscale',
+    why: 'Widescreen: in noScale mode draw the stage at globalThis.CT_UI_SCALE (700 units fill the height).',
+    from: 'case Ti.NO_SCALE:break;',
+    to: 'case Ti.NO_SCALE:p=h=+globalThis.CT_UI_SCALE||1;break;',
+  },
+  {
+    id: 'ui-scale-viewport-w',
+    why: 'Report stage width in stage units under CT_UI_SCALE.',
+    from: 'get viewportWidth(){return i.layout.cssWidth}',
+    to: 'get viewportWidth(){return i.layout.cssWidth/(i.stage&&i.stage.scaleMode==="noScale"&&i.layout.scaleX||1)}',
+  },
+  {
+    id: 'ui-scale-viewport-h',
+    why: 'Report stage height in stage units under CT_UI_SCALE.',
+    from: 'get viewportHeight(){return i.layout.cssHeight}',
+    to: 'get viewportHeight(){return i.layout.cssHeight/(i.stage&&i.stage.scaleMode==="noScale"&&i.layout.scaleY||1)}',
+  },
+  {
+    id: 'zoom-pivot-box-centre',
+    why: 'GameBase zoom pivots on its own 760 box centre (the page centres that box), not stage (380,233).',
+    from: 'this._gameSpace.globalToLocal(new x(Ci.STAGE_WIDTH/2,Ci.PLAY_HEIGHT/2))',
+    to: 'this._gameSpace.globalToLocal(this.localToGlobal(new x(Ci.STAGE_WIDTH/2,Ci.PLAY_HEIGHT/2)))',
+  },
+  {
+    id: 'zoom-clamp-view-width',
+    why: 'Zoom-out clamp keeps the visible width (CT_VIEW_W) inside the town floor; centres a narrower town.',
+    from: 'h<1&&(a=globalThis.__cn(this._gameSpace.floor.getBGRect(this._gameSpace).left*h+Ci.STAGE_WIDTH/2/c),u.x<a?u.x=a:(s=this._gameSpace.floor.getBGRect(this._gameSpace).right*h-Ci.STAGE_WIDTH/2/c,u.x>s&&(u.x=s)),',
+    to: 'h<1&&(a=globalThis.__cn(this._gameSpace.floor.getBGRect(this._gameSpace).left*h+(globalThis.CT_VIEW_W||Ci.STAGE_WIDTH)/2/c),s=this._gameSpace.floor.getBGRect(this._gameSpace).right*h-(globalThis.CT_VIEW_W||Ci.STAGE_WIDTH)/2/c,a>s?u.x=(a+s)/2:u.x<a?u.x=a:u.x>s&&(u.x=s),',
+  },
+  {
+    id: 'map-drag-view-width',
+    why: 'MapDragManager.setDragProperties: drag bounds use the visible width centred on the 760 box.',
+    from: 'e=Math.max(0,i.width-GameBase.STAGE_WIDTH),a=Math.max(0,i.height-GameBase.STAGE_HEIGHT);this._dragBounds=new he(-(i.right-(this._gameSpace.x+GameBase.STAGE_WIDTH)),',
+    to: 'VW=globalThis.CT_VIEW_W||GameBase.STAGE_WIDTH,e=Math.max(0,i.width-VW),a=Math.max(0,i.height-GameBase.STAGE_HEIGHT);this._dragBounds=new he(-(i.right-(this._gameSpace.x+GameBase.STAGE_WIDTH+(VW-GameBase.STAGE_WIDTH)/2))-Math.max(0,VW-i.width)/2,',
+  },
+  {
+    id: 'tooltip-local-mouse',
+    why: 'ActiveToolTip (car name on hover) used stage mouse coords inside the shifted GameBase; use parent.mouseX/Y.',
+    from: 'updatePosition(i){this.stage&&(this.x=this.stage.mouseX,this.y=this.stage.mouseY)}',
+    to: 'updatePosition(i){this.stage&&(this.parent?(this.x=this.parent.mouseX,this.y=this.parent.mouseY):(this.x=this.stage.mouseX,this.y=this.stage.mouseY))}',
+  },
+  {
+    id: 'popup-centre-in-parent',
+    why: 'AbstractPopup centres _popupBody with stage.stageWidth in the coords of the container it is added to: the stage (no addTo) or _addTo. Popups added via addTo inside the shifted 760 box (race "You Won!") landed half a shift right; subtract _addTo\'s stage x (0 for stage-level popups like "Axel wants to race").',
+    from: 'this._popupBody.x=y((a.stageWidth-this._frame$as.width)/2)',
+    to: 'this._popupBody.x=y((a.stageWidth-this._frame$as.width)/2-(function(o){for(var t=0;o&&o!==a;o=o.parent)t+=o.x;return t})(this._addTo))',
+  },
+  // --- things the game centres with stage.stageWidth inside a container; inside the shifted 760
+  // box they land half a shift right. globalThis.__ctGX(o) (defined by cartown_hd.html) is the
+  // object's x on the stage; 0 when the helper is absent or the box is not shifted.
+  {
+    id: 'confirm-dialog-centre',
+    why: 'Car-picker / chest-key confirm dialogs (AdvCarPickerPopup, FastExperienceRaceCarPickerPopup, AdvChestDetailPopup) centred with stage width in popup coords.',
+    from: 'this._confirm.x=this.stage.stageWidth/2-this._confirm.width/2',
+    to: 'this._confirm.x=this.stage.stageWidth/2-this._confirm.width/2-(globalThis.__ctGX?globalThis.__ctGX(this):0)',
+  },
+  {
+    id: 'youtube-popup-centre',
+    why: 'YouTubeVideoPlayerPopup player centred with stage width in popup coords.',
+    from: 'this._container$YouTubeVideoPlayerPopup.x=this.stage.stageWidth*.5-this._player.width*.5',
+    to: 'this._container$YouTubeVideoPlayerPopup.x=this.stage.stageWidth*.5-this._player.width*.5-(globalThis.__ctGX?globalThis.__ctGX(this):0)',
+  },
+  {
+    id: 'youtube-popup-dimmer',
+    why: 'YouTubeVideoPlayerPopup dimmer started at the popup origin; start it at the stage left edge.',
+    from: 'this._bg.graphics.beginFill(0,.5),this._bg.graphics.drawRect(0,0,this.stage.stageWidth,this.stage.stageHeight),this._bg.graphics.endFill(),this._player=',
+    to: 'this._bg.graphics.beginFill(0,.5),this._bg.graphics.drawRect(-(globalThis.__ctGX?globalThis.__ctGX(this):0),0,this.stage.stageWidth,this.stage.stageHeight),this._bg.graphics.endFill(),this._player=',
+  },
+  {
+    id: 'confirm-dialog-backdrop',
+    why: 'ConfirmDialog backdrop drawn from its parent origin; start it at the stage left edge.',
+    from: 'this._backDrop.graphics.drawRect(0,0,this.stage.stageWidth,this.stage.stageWidth)',
+    to: 'this._backDrop.graphics.drawRect(-(globalThis.__ctGX?globalThis.__ctGX(this.parent):0),0,this.stage.stageWidth,this.stage.stageWidth)',
+  },
+  {
+    id: 'promo-dock-box-edge',
+    why: 'PromoDock was placed at stage width - 6 inside the box (off-screen when wide); use the box edge (760 - 6). The HD layout pins it to the screen edge.',
+    from: 'this._promoHolder.x=this.stage.stageWidth-6',
+    to: 'this._promoHolder.x=754',
+  },
+  {
+    id: 'cta-blackout-bg',
+    why: 'CTABlackout (tutorial/CTA highlight) dark layer drawn from its own origin; start at the stage left edge.',
+    from: 'this._bg.graphics.beginFill(0,.3),this._bg.graphics.drawRect(0,0,this.stage.stageWidth,this.stage.stageHeight)',
+    to: 'this._bg.graphics.beginFill(0,.3),this._bg.graphics.drawRect(-(globalThis.__ctGX?globalThis.__ctGX(this):0),0,this.stage.stageWidth,this.stage.stageHeight)',
+  },
+  {
+    id: 'cta-blackout-cutout',
+    why: 'CTABlackout cut-out circle centred with stage width in its own coords.',
+    from: 'this._cutout.x=this.stage.stageWidth*.5,this._cutout.y=this.stage.stageHeight*.5,this.animateToPoint()',
+    to: 'this._cutout.x=this.stage.stageWidth*.5-(globalThis.__ctGX?globalThis.__ctGX(this):0),this._cutout.y=this.stage.stageHeight*.5,this.animateToPoint()',
+  },
+  {
+    id: 'cta-blackout-remove',
+    why: 'CTABlackout closing animation aims at the stage centre in its own coords.',
+    from: 'this._cutCenterPoint.x=this.stage.stageWidth*.5',
+    to: 'this._cutCenterPoint.x=this.stage.stageWidth*.5-(globalThis.__ctGX?globalThis.__ctGX(this):0)',
+  },
+  // --- Edit Garage: things placed with stage (global) coordinates but added to GameBase, which
+  // sits inside the shifted 760 box -> they landed half a shift right of the object.
+  {
+    id: 'edit-rotate-button',
+    why: 'MemberMousingManager put the rotate button at the selected object\'s GLOBAL centroid inside GameBase; convert to GameBase coords.',
+    from: 's=this._curFloorObj.localToGlobal(this._curFloorObj.centroid)',
+    to: 's=this._gameBase.globalToLocal(this._curFloorObj.localToGlobal(this._curFloorObj.centroid))',
+  },
+  {
+    id: 'edit-drag-preview',
+    why: 'FloorObjDragManager / WallDragManager placed the drag preview at a GLOBAL tile point inside its parent (GameBase); convert to the preview\'s parent coords so it sits where the object will land.',
+    from: 'this._tilePointGlobal=this._floorPlane.localToGlobal(this._tilePointLocal)',
+    to: 'this._tilePointGlobal=((P,o)=>o&&o.parent?o.parent.globalToLocal(P):P)(this._floorPlane.localToGlobal(this._tilePointLocal),this._dragFloorObj||this._dragWall)',
+  },
+  {
+    id: 'drag-point-hittest-global',
+    why: 'Floor/wall drag managers read the pointer as _gameBase.mouseX/Y (GameBase coords) into _dragPointGlobal and then hit-test the floor with it as a STAGE point. In widescreen GameBase is shifted by CT_BOX_X, so the tile under the pointer was looked up ~half a screen to the left: a new car / mystery box / moved item landed beside the pointer. Convert to stage coords where it is used as one.',
+    from: 'hitTestPoint(this._dragPointGlobal.x,this._dragPointGlobal.y',
+    to: 'hitTestPoint(...(P=>[P.x,P.y])(this._gameBase.localToGlobal(this._dragPointGlobal))',
+  },
+  {
+    id: 'drag-point-tile-global',
+    why: 'Same as drag-point-hittest-global, for the floor tile lookup (floorPlane.globalToLocal of the drag point).',
+    from: 'globalToLocal(this._dragPointGlobal)',
+    to: 'globalToLocal(this._gameBase.localToGlobal(this._dragPointGlobal))',
+  },
+  {
+    id: 'drag-drop-to-gamespace',
+    why: 'On drop, FloorObjDragManager moved the dragged object (a child of GameBase) into GameSpace with gameSpace.globalToLocal(obj.x, obj.y), treating GameBase coords as stage coords. In widescreen that put a newly bought car / box CT_BOX_X to the left of where it was dropped (and of its grid tile). Convert from the object\'s parent first.',
+    from: 'o=new x(this._dragFloorObj.x,this._dragFloorObj.y),c=this._gameSpace.globalToLocal(o)',
+    to: 'o=new x(this._dragFloorObj.x,this._dragFloorObj.y),c=this._gameSpace.globalToLocal(this._dragFloorObj.parent?this._dragFloorObj.parent.localToGlobal(o):o)',
+  },
+  {
+    id: 'edit-flooring-preview',
+    why: 'FlooringDragManager placed the floor-tile preview at a GLOBAL tile point inside GameBase; convert to its parent coords.',
+    from: 'this.tilePointGlobal=this._floorPlane.localToGlobal(this.tilePointLocal)',
+    to: 'this.tilePointGlobal=((P,o)=>o&&o.parent?o.parent.globalToLocal(P):P)(this._floorPlane.localToGlobal(this.tilePointLocal),this.dragTile)',
+  },
+  // --- performance / console noise
+  {
+    id: 'bitmap-fill-pattern-cache',
+    why: 'Shapes with bitmap fills created a NEW CanvasPattern on every draw (~55/frame, 800+/s), each a possible GPU upload; frames got slower the longer the game ran. Reuse one pattern per (source, bitmap version, repeat) via globalThis.__ctPattern (cartown_hd.html).',
+    from: 'style:i.createPattern(n,e.repeat?_0x005216[608]:_0x005216[626])',
+    to: 'style:(globalThis.__ctPattern?globalThis.__ctPattern(i,n,e.repeat,e.bitmap):i.createPattern(n,e.repeat?_0x005216[608]:_0x005216[626]))',
+  },
+  {
+    id: 'grass-border-cache',
+    why: 'Injected terrain module (__ctLocalGarageTerrain.drawSurface) pattern-filled the textured grass around the town every frame: ~70% of frame time at 2x. Route "grass" surfaces through globalThis.__ctGrassCache (cartown_hd.html), which renders them once into a screen-sized cache and blits it while camera + canvas are unchanged.',
+    from: 'function drawSurface(object, ctx, transform, colorTransform) {',
+    to: 'function drawSurface(object, ctx, transform, colorTransform) { const __s = surfaces.get(object); if (__s && __s.kind === "grass" && globalThis.__ctGrassCache && !(globalThis.__ctTerrainOff && globalThis.__ctTerrainOff("grass"))) return globalThis.__ctGrassCache(drawSurfaceRaw, object, ctx, transform, colorTransform); return drawSurfaceRaw(object, ctx, transform, colorTransform); }\n    function drawSurfaceRaw(object, ctx, transform, colorTransform) {',
+  },
+  // --- 3D avatars (Away3D drawn as one canvas path per triangle)
+  {
+    id: 'triangle-seam-pad',
+    why: 'Each 3D triangle is filled as its own anti-aliased path, leaving hairline gaps between neighbours. The yellow hover glow shows through the gaps, so avatars looked like a wireframe. Grow each triangle path ~1.5 units (0.8 still showed faint lines at 100% zoom) from its centre (texture matrix still uses the true corners) so neighbours overlap. globalThis.__ctTriPad overrides the amount (0 = off).',
+    from: 'let u=new Path2D;u.moveTo(p[0][0],p[0][1]),u.lineTo(p[1][0],p[1][1]),u.lineTo(p[2][0],p[2][1]),u.closePath();',
+    to: 'let u=new Path2D;{const __d=globalThis.__ctTriPad??1.5,__cx=(p[0][0]+p[1][0]+p[2][0])/3,__cy=(p[0][1]+p[1][1]+p[2][1])/3,__q=p.map(([x,y])=>{const dx=x-__cx,dy=y-__cy,l=Math.hypot(dx,dy)||1;return[x+dx/l*__d,y+dy/l*__d]});u.moveTo(__q[0][0],__q[0][1]),u.lineTo(__q[1][0],__q[1][1]),u.lineTo(__q[2][0],__q[2][1]),u.closePath();}',
+  },
+  // --- portraits
+  {
+    id: 'friend-picture-nopic-hook',
+    why: 'FriendPicture (portrait above customer cars, leaderboards...) used a brown frame, black inside when the picture URL is empty. Let the page (globalThis.__ctNoPic, cartown_hd.html) use the friends-bar grey-blue frame, with the "?" silhouette when there is no picture.',
+    from: 'getPicture(){globalThis.__as3Boolean(this._picSquare)&&globalThis.__as3Boolean(this._picSquare.length)&&(this.picLoader=PersistentResourceManager',
+    to: 'getPicture(){globalThis.__ctNoPic&&globalThis.__ctNoPic(this);globalThis.__as3Boolean(this._picSquare)&&globalThis.__as3Boolean(this._picSquare.length)&&(this.picLoader=PersistentResourceManager',
+  },
+  {
+    id: 'friend-picture-loaded-hook',
+    why: 'After a FriendPicture photo loads, let the page fit it into the friends-bar frame opening (globalThis.__ctNoPic).',
+    from: 'this._picHolder.addChild(new UserIconImage(a.content,53,53))}}setPicture',
+    to: 'this._picHolder.addChild(new UserIconImage(a.content,53,53)),globalThis.__ctNoPic&&globalThis.__ctNoPic(this)}}setPicture',
+  },
+  // --- Test Drive car picker
+  {
+    id: 'testdrive-box-hook',
+    why: 'TestDriveCarPickerPopup: the white car panel (x -24, 664 wide) did not line up with the header art (x 0, 728 wide), leaving an empty strip on the right. Let the page (globalThis.__ctTestDriveBox) size it to the header before the frame is fitted.',
+    from: 'this._itemScroller.addEventListener(UserCarEvent.CAR_SELECTED,this.onCarSelect,!1,0,!0),this.addChild(e)}',
+    to: 'this._itemScroller.addEventListener(UserCarEvent.CAR_SELECTED,this.onCarSelect,!1,0,!0),this.addChild(e),globalThis.__ctTestDriveBox&&globalThis.__ctTestDriveBox(this,a,e)}',
+  },
+  {
+    id: 'testdrive-cars-hook',
+    why: 'TestDriveCarPickerPopup: cars were left-aligned (2 cars in a 3-car strip). Let the page (globalThis.__ctTestDriveCars) centre them in the panel.',
+    from: 'this._itemScroller.positionArrows(28,80),this.addChild(this._itemScroller)}',
+    to: 'this._itemScroller.positionArrows(28,80),this.addChild(this._itemScroller),globalThis.__ctTestDriveCars&&globalThis.__ctTestDriveCars(this)}',
+  },
+  {
+    id: 'invite-friend-pic-hook',
+    why: 'Friendly Racing "Invite Friends!" cards showed a black square (a random neighbour photo that does not exist locally, on a black panel). Let the page (globalThis.__ctInvitePic) show the friends-bar "?" silhouette + frame instead, like empty customer portraits.',
+    from: 'n!=null?a.imagePanel.target_mc.addChild(n):a.imagePanel.target_mc.addChild(new PicSquareNPC),',
+    to: 'n!=null?a.imagePanel.target_mc.addChild(n):a.imagePanel.target_mc.addChild(new PicSquareNPC),globalThis.__ctInvitePic&&globalThis.__ctInvitePic(a),',
+  },
+  {
+    id: 'race-card-pic-hooks',
+    why: 'Friendly Racing friend cards (FriendRaceSprite) used the brown UIPictureBg frame; match the grey-blue friends-bar frame used for customer portraits. globalThis.__ctRaceCardPic (cartown_hd.html) runs when the picture is requested and when it has loaded.',
+    from: 'getPicture(){PersistentResourceManager.getInstance().loadDisplayResource(this.neighbor.picSquare,this.handlePictureLoadComplete',
+    to: 'getPicture(){globalThis.__ctRaceCardPic&&globalThis.__ctRaceCardPic(this);PersistentResourceManager.getInstance().loadDisplayResource(this.neighbor.picSquare,this.handlePictureLoadComplete',
+  },
+  {
+    id: 'race-card-pic-loaded-hook',
+    why: 'See race-card-pic-hooks: fit the loaded photo into the new frame.',
+    from: 'n=new UserIconImage(a,53,53);this._gfx.friendPicture.addChild(n),this._gfx.friendPicture.visible=!0}',
+    to: 'n=new UserIconImage(a,53,53);this._gfx.friendPicture.addChild(n),this._gfx.friendPicture.visible=!0,globalThis.__ctRaceCardPic&&globalThis.__ctRaceCardPic(this)}',
+  },
+  // --- car liveries
+  {
+    id: 'car-default-livery',
+    why: 'Cars with a built-in livery (catalog dg, e.g. Brian\'s Supra = 166; 310 designs) never showed it: CarAssetsRetriever only loaded the "wrap" layer for player designs (graphicsID >= 10000). getWrapName already maps ids below 10000 to ugg/d/<id>_<view>.swf (fetched into downloaded_games/car_town_fbgw by tools/cartown_hd/fetch_real_art.py --liveries). Load it for any non-zero id.',
+    from: 'e.graphicsID>=DC.GRAPHICS_CUTOFF&&this._assetList.push(_0x005216[474])',
+    to: 'e.graphicsID>0&&this._assetList.push(_0x005216[474])',
+  },
+  // --- terrain textures (local add-on baked into the engine, not original art)
+  {
+    id: 'terrain-off-surface',
+    why: 'The engine has a local add-on (__ctLocalGarageTerrain) that paints WebP textures over the grass border, parking and road. globalThis.__ctTerrainOff(kind) (cartown_hd.html) lets /cartown-hd fall back to the original flat art per kind.',
+    from: 'const image = textures.get(surface.kind);',
+    to: 'const image = globalThis.__ctTerrainOff && globalThis.__ctTerrainOff(surface.kind) ? null : textures.get(surface.kind);',
+  },
+  {
+    id: 'terrain-off-map',
+    why: 'Same switch for the textured town map background (kind "map").',
+    from: 'const image = textures.get(backgrounds.get(bitmap));',
+    to: 'const image = globalThis.__ctTerrainOff && globalThis.__ctTerrainOff(backgrounds.get(bitmap)) ? null : textures.get(backgrounds.get(bitmap));',
+  },
+  {
+    id: 'map-drag-no-throttle',
+    why: 'MapDragManager.onMouseMove only moved the camera if 67 ms had passed since the last move (~15 updates/s, a Flash-era limit), so dragging the town felt jerky. Move on every mouse move; cartown_hd.html redraws between game frames while dragging.',
+    from: 'this._newMoveTS-this._lastMoveTS>67',
+    to: 'this._newMoveTS-this._lastMoveTS>=0',
+  },
+  {
+    id: 'quiet-login-trace',
+    why: 'Converter debug trace: console.error START #n for every login step.',
+    from: "console.error('[CT-GARAGE-V55] START #'",
+    to: "(()=>{})('[CT-GARAGE-V55] START #'",
+  },
+  {
+    id: 'quiet-login-trace-complete',
+    why: 'Converter debug trace: console.error COMPLETE #n for every login step.',
+    from: "console.error('[CT-GARAGE-V55] COMPLETE #'",
+    to: "(()=>{})('[CT-GARAGE-V55] COMPLETE #'",
+  },
+  {
+    id: 'quiet-login-trace-init',
+    why: 'Converter debug trace at login.',
+    from: "console.error('[CT-GARAGE-V55] LOGIN PROCESSOR INITIALIZED'",
+    to: "(()=>{})('[CT-GARAGE-V55] LOGIN PROCESSOR INITIALIZED'",
+  },
+  {
+    id: 'quiet-car-part-nocoords',
+    why: 'Logged on every car draw with an optional part that has no coordinates (normal; the part is skipped).',
+    from: 'console.error("[CT-V65] pieza sin coordenadas: "',
+    to: '(()=>{})("[CT-V65] pieza sin coordenadas: "',
+  },
+  {
+    id: 'quiet-car-part-repeat',
+    why: 'Logged when a car part is listed twice (normal; the repeat is skipped).',
+    from: 'console.error("[CT-V65] pieza repetida ignorada: "',
+    to: '(()=>{})("[CT-V65] pieza repetida ignorada: "',
+  },
+  {
+    id: 'font-fallback-stack',
+    why: 'Fonts embedded in UI SWFs are glyph subsets registered under the real family name (e.g. "Arial Black" with ~10 letters); missing letters fell back to plain Arial, mixing two fonts in one line. Let cartown_hd.html supply a stack with a complete version of the same family second (globalThis.__ctFontStack).',
+    from: 'function ZBa(t){let i=JBa[t];return i||',
+    to: 'function ZBa(t){let i=JBa[t];if(!i&&globalThis.__ctFontStack){let s=globalThis.__ctFontStack(t);if(s)return s}return i||',
+  },
+  {
+    id: 'race-bg-full-width',
+    why: 'RacingPage background and red FOUL flash were drawn from the 760 box left edge; start them at -CT_BOX_X (set by cartown_hd.html) so races fill the wide screen.',
+    from: 'this.graphics.drawRect(0,0,this.stage.stageWidth,this.stage.stageHeight),this._redout.graphics.beginFill(10158080,.8),this._redout.graphics.drawRect(0,0,this.stage.stageWidth,this.stage.stageHeight)',
+    to: 'this.graphics.drawRect(-(globalThis.CT_BOX_X||0),0,this.stage.stageWidth,this.stage.stageHeight),this._redout.graphics.beginFill(10158080,.8),this._redout.graphics.drawRect(-(globalThis.CT_BOX_X||0),0,this.stage.stageWidth,this.stage.stageHeight)',
+  },
+  {
+    id: 'race-results-cover-wide',
+    why: 'Race results dimmer (_resultsPopupCover) only covered the 760 box; extend it by CT_BOX_X on both sides.',
+    from: 'this._resultsPopupCover.graphics.drawRect(0,0,GameBase.STAGE_WIDTH,GameBase.STAGE_HEIGHT)',
+    to: 'this._resultsPopupCover.graphics.drawRect(-(globalThis.CT_BOX_X||0),0,GameBase.STAGE_WIDTH+2*(globalThis.CT_BOX_X||0),GameBase.STAGE_HEIGHT)',
+  },
+  {
+    id: 'race-foul-centre',
+    why: 'FOUL message centred with stage.stageWidth inside the shifted box; subtract CT_BOX_X.',
+    from: '(this.stage.stageWidth-this._foulMsg.width)/2',
+    to: '((this.stage.stageWidth-this._foulMsg.width)/2-(globalThis.CT_BOX_X||0))',
+  },
+  {
+    id: 'town-location-cars-left-view',
+    why: 'Parked-car lists reach every location mediator; one for a place you already left has library=null and threw (TypeError). Skip it.',
+    from: 'gotCarsPendingFB(e){var a=null,n=null;this.view.library.replaceContentsKeepUserModels(',
+    to: 'gotCarsPendingFB(e){var a=null,n=null;if(!this.view.library)return;this.view.library.replaceContentsKeepUserModels(',
+  },
+  {
+    id: 'town-location-cars-left-view-2',
+    why: 'Same as above for the second step (gotCars).',
+    from: 'gotCars(e){this.view.setUserCarLibrary(this.view.library)}',
+    to: 'gotCars(e){this.view.library&&this.view.setUserCarLibrary(this.view.library)}',
+  },
+  {
+    id: 'custom-graphics-png',
+    why: 'Custom graphics save (CaptureCarRenders) sends each render as JPEG + a separate alpha mask; our converted-SWF format only takes PNG/JPG, so send PNG (keeps transparency) and let the local server store it as is.',
+    from: 'this._jpegBytes=new JPGEncoder(e).encode(i)',
+    to: 'this._jpegBytes=PNGEncoder.encode(i)',
+  },
+  {
+    id: 'custom-graphics-part-compose',
+    why: 'Custom graphics editor/save: each painted car part was a LAYER-blend sprite holding the whole 760x700 3D render + a mask + an ALPHA-blend copy of the part. This runtime first draws that wrong (raw grey mask, holes at the wheels) for ~2 s after every view change, and mirrored views came out empty. Compose it once into a plain part-sized bitmap instead (page helper __ctGfxPart; mirrors about the car\'s own bounds).',
+    from: '(this._gfx||(this._gfx=new b,this._gfx.blendMode=He.LAYER,c=new K(e,we.NEVER,!0),s&&(c.scaleX=-1,c.x=c.width),this._gfx.addChild(c),p=new yt,p.graphics.beginFill(Math.floor(Math.random()*13421772),1),p.graphics.drawRect(0,0,this._srcBmd.width,this._srcBmd.height),p.x=-a.x+n.x,p.y=-a.y+n.y,this._gfx.addChild(p),this._gfx.mask=p,this._gfxAlpha=new K(this.base.bitmapData,we.NEVER,!0),this._gfxAlpha.x=-a.x+n.x,this._gfxAlpha.y=-a.y+n.y,this._gfxAlpha.blendMode=He.ALPHA,this._gfx.addChild(this._gfxAlpha),this.addChildAt(this._gfx,this.getChildIndex(this.shad))),this._gfx.x=a.x-n.x,this._gfx.y=a.y-n.y)',
+    to: '(this._gfx||(this._gfx=globalThis.__ctGfxPart(this,e,a,n,s),this.addChildAt(this._gfx,this.getChildIndex(this.shad))))',
+  },
+  {
+    id: 'custom-graphics-part-recompose',
+    why: 'See custom-graphics-part-compose: painting / uploading updates the 3D render in place; recompose the part bitmaps so the preview follows.',
+    from: 'updateTexture(e){this._liveTextureBmd=e,this._gfxPrepBmd&&(this._gfxPrepBmd.copyPixels(this._liveTextureBmd,this._liveTextureBmd.rect,new x),this._colladaCar.viewRender())}',
+    to: 'updateTexture(e){this._liveTextureBmd=e,this._gfxPrepBmd&&(this._gfxPrepBmd.copyPixels(this._liveTextureBmd,this._liveTextureBmd.rect,new x),this._colladaCar.viewRender(),globalThis.__ctGfxRecompose&&globalThis.__ctGfxRecompose(this))}',
+  },
+  {
+    id: 'lowered-car-tuck-wheels',
+    why: 'Low suspension drops the body (9 px garage view, 20 px Edit Car view vs normal), but the near-side wheels are drawn on top of the body afterwards (handleOverbodyWheels), so their tops cover the fender instead of going up into the wheel arch. Draw them through the page helper __ctTuckWheels, which hides the tire where the lowered fender now sits; passes the drop vs normal ride height.',
+    from: 'this._heightOffset),this.handleOverbodyWheels(d),',
+    to: 'this._heightOffset),(globalThis.__ctTuckWheels&&this._userCar?globalThis.__ctTuckWheels(this,d,(carSuspensionOffset(this._userCar.rideHeight,3,d)-carSuspensionOffset(1,3,d))*(d?1.35:1)):this.handleOverbodyWheels(d)),',
+  },
+  {
+    id: 'custom-graphics-pack-parts',
+    why: 'Custom graphics editor (EditCarDisplay.processPart) only drew parts in retriever.loaderList (loaded one by one). When a body-kit pack also has bodykit_np/_under, the paintable bodykit_<n> comes from the pack and is never in that list, so the editor left a hole (e.g. Shelby GT500 front bumper; 805 original packs are like this). Also accept the car\'s own pack body kit / hood / wing.',
+    from: '!e||!e.contentLoaderInfo||this.retriever.loaderList.indexOf(e)==-1?!1:',
+    to: '!e||!e.contentLoaderInfo||this.retriever.loaderList.indexOf(e)==-1&&!(this._assetsCollection&&(e===this._assetsCollection.bodykit||e===this._assetsCollection.hood||e===this._assetsCollection.wing))?!1:',
+  },
+  {
+    id: 'big-overlay-click-through',
+    why: 'Runtime lets clicks pass through transparent pixels of a Bitmap, but treats any Bitmap over 600k px as solid. Town locations put a full-map 3000x2610 overlay (building, lamps, trees) above the parking lot, so taps on parked cars never arrived. A huge Bitmap that is not the bottom layer of its parent now lets clicks through.',
+    from: 'if(!a||a._disposed||a.width*a.height>rNa)return!1',
+    to: 'if(!a||a._disposed)return!1;if(a.width*a.height>rNa)return!!(t._parent&&t._parent._children&&t._parent._children[0]!==t)',
+  },
+];
+
+/** Apply PATCHES to the original bundle text. Returns { js, report }. */
+function buildHdBundle(original) {
+  let js = original;
+  const patches = PATCHES.map(p => {
+    const count = js.split(p.from).length - 1;
+    if (count > 0) js = js.split(p.from).join(p.to);
+    return { id: p.id, matches: count, why: p.why };
+  });
+  let syntaxOk = true, syntaxError = null;
+  try {
+    new vm.Script(js, { filename: 'car_town_engine_bundle.hd.js' });
+  } catch (e) {
+    syntaxOk = false;
+    syntaxError = e.message;
+    js = original; // never serve a broken engine
+  }
+  return {
+    js,
+    report: {
+      builtAt: new Date().toISOString(),
+      syntaxOk,
+      syntaxError,
+      servingPatched: syntaxOk,
+      missing: patches.filter(p => p.matches === 0).map(p => p.id),
+      patches,
+    },
+  };
+}
+
+module.exports = { PATCHES, buildHdBundle };
