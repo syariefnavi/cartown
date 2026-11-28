@@ -22,7 +22,7 @@ multi-game "scrapper" workspace are gone and redirect to it). Players log in thr
 | Catalog served to the game (+ wraps, stickers, event switches) | `server/catalog.js` from `assets/catalog/US`; event switches `server/events.js`, `data/events.json` |
 | Original catalog / engine (READ ONLY) | `source/original/catalog/US.xml`, `source/original/car_town_engine_bundle.js` |
 | Game art the server serves (built, never edit by hand) | `assets/` ← `node tools/build-assets.js` merges `source/*` |
-| Raw art layers (lowest first): upstream cache, original download, fbgamesweb mirror, our HD art | `source/upstream`, `source/original`, `source/fbgamesweb`, `source/overrides` (+ `source/cdn-dump` = original CDN dump: 3D models, paint templates, item art) |
+| Raw art layers (lowest first): upstream cache, original download, mirror, our HD art | `source/upstream`, `source/original`, `source/mirror`, `source/overrides` (+ `source/cdn-dump` = original CDN dump: 3D models, paint templates, item art) |
 | Asset tools (converters, wraps, wheels, part zips, locations, fetchers) | `tools/*.py`, `tools/*.js`; they write into `source/`, then run `tools/build-assets.js` |
 | Code search helpers | `tools/find.js`, `tools/deob.js` |
 | Health check (patches apply, engine parses, assets present) | `npm run check` |

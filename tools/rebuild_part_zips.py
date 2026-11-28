@@ -7,7 +7,7 @@ file:  b'CTLIB1\\n{"lib":"/swflib/.../<entry>.swf/library.json"}'. In our first 
 part it lacked points to an empty placeholder (cars/_vacio.swf), so the engine draws nothing there even after
 we downloaded the real art (e.g. Javelin 1275: grille/bumper missing -> hole in the nose).
 
-This writes HD-only zips into source/fbgamesweb/cdn/... (server.js serves them to /cartown-hd):
+This writes HD-only zips into source/mirror/cdn/... (server.js serves them to /cartown-hd):
   * entries = every <entry>.swf the group has in the mirror or the original converted tree, plus the
     original zip's entries;
   * pointer -> real (non-generated) converted art if it exists; else a generated stand-in if one exists
@@ -24,8 +24,8 @@ import io, json, os, sys, zipfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ORIG_ZIPS = os.path.join(ROOT, 'source', 'original', 'cdn', 'data', '6', 'cars')
 ORIG_LIB = os.path.join(ROOT, 'source', 'original', 'swflib', 'cdn', 'data', '6', 'cars')
-MIRROR_LIB = os.path.join(ROOT, 'source', 'fbgamesweb', 'swflib', 'cdn', 'data', '6', 'cars')
-OUT_ZIPS = os.path.join(ROOT, 'source', 'fbgamesweb', 'cdn', 'data', '6', 'cars')
+MIRROR_LIB = os.path.join(ROOT, 'source', 'mirror', 'swflib', 'cdn', 'data', '6', 'cars')
+OUT_ZIPS = os.path.join(ROOT, 'source', 'mirror', 'cdn', 'data', '6', 'cars')
 DUMP_BASIC = os.path.join(ROOT, 'source/cdn-dump', 'Basic')
 EMPTY = '/swflib/cdn/data/6/cars/_vacio.swf/library.json'
 VIEWS = ('angle', 'front', 'rear')

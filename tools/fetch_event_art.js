@@ -16,7 +16,7 @@ const BUNDLE = path.join(ROOT, 'source/original/car_town_engine_bundle.js');
 // NOTE: this fetched through the old multi-game server's upstream proxy (localhost:3000), which no longer serves Car
 // Town; the original event CDN is gone too. Kept for reference: set CT_LOCAL to a server that proxies the old CDN.
 const BASE = process.env.CT_LOCAL || 'http://localhost:3000';
-const ROOTS = ['source/overrides/swflib', 'source/fbgamesweb/swflib', 'source/original/swflib',
+const ROOTS = ['source/overrides/swflib', 'source/mirror/swflib', 'source/original/swflib',
   'source/upstream/swflib'].map(r => path.join(ROOT, r, 'cdn/static3'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 

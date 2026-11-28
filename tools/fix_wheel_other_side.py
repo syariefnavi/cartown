@@ -17,7 +17,7 @@ import json, os, shutil
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SOURCES = [os.path.join(ROOT, 'source/overrides', 'swflib'),
-           os.path.join(ROOT, 'source', 'fbgamesweb', 'swflib'),
+           os.path.join(ROOT, 'source', 'mirror', 'swflib'),
            os.path.join(ROOT, 'source', 'original', 'swflib')]
 OUT = os.path.join(ROOT, 'source/overrides', 'swflib', 'cdn', 'data', '6', 'wheels')
 

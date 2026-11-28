@@ -19,7 +19,7 @@ import difflib, json, os, re, shutil, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 CAT = os.path.join(ROOT, 'source', 'original', 'catalog', 'US.xml')
 SOURCES = [os.path.join(ROOT, 'source/overrides', 'swflib'),
-           os.path.join(ROOT, 'source', 'fbgamesweb', 'swflib'),
+           os.path.join(ROOT, 'source', 'mirror', 'swflib'),
            os.path.join(ROOT, 'source', 'original', 'swflib')]
 OUT = os.path.join(ROOT, 'source/overrides', 'swflib', 'cdn', 'data', '6', 'wheels')
 MIN_SCORE = 0.6

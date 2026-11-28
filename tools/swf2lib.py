@@ -986,7 +986,7 @@ def items_batch():
     items = [dict(re.findall(r'(\w+)="([^"]*)"', m)) for m in re.findall(r'<i\s[^>]*>', sec)]
     dump = os.path.join(ROOT, 'source/cdn-dump')
     over = os.path.join(ROOT, 'source/overrides', 'swflib', 'cdn', 'data', '6', 'items')
-    have_dirs = [over, os.path.join(ROOT, 'source/fbgamesweb/swflib/cdn/data/6/items'),
+    have_dirs = [over, os.path.join(ROOT, 'source/mirror/swflib/cdn/data/6/items'),
                  os.path.join(ROOT, 'source/original/swflib/cdn/data/6/items')]
     jobs, nosrc = [], []
     for it in items:

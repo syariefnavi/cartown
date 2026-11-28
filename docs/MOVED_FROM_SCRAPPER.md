@@ -6,7 +6,7 @@ one folder. To put one back: `mv <to> <from>` (paths below, relative to each fol
 | from (scrapper/) | to (cartown-hd/) |
 |---|---|
 | `downloaded_games/car_town` | `source/original` |
-| `downloaded_games/car_town_fbgw` | `source/fbgamesweb` |
+| `downloaded_games/car_town_fbgw` | `source/mirror` (first named source/fbgamesweb) |
 | `downloaded_games/cache/cdn` | `source/upstream/cdn` |
 | `downloaded_games/cache/swflib/cdn` | `source/upstream/swflib/cdn` |
 | `downloaded_games/cache/swflib/main/CarTownMain.swf` | `source/upstream/swflib/main/CarTownMain.swf` |

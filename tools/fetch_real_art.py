@@ -13,7 +13,7 @@ source/overrides/swflib/... (served only to /cartown-hd by server.js). source/or
     python3 tools/fetch_real_art.py                 # all
     python3 tools/fetch_real_art.py --only cars/1327  # one car / folder prefix
     python3 tools/fetch_real_art.py --limit 20       # first N
-    python3 tools/fetch_real_art.py --all --out source/fbgamesweb/swflib
+    python3 tools/fetch_real_art.py --all --out source/mirror/swflib
                                      # full mirror: every asset we know (not only generated ones)
 
 Resumable: done files are skipped. Polite: one request per --delay seconds (default 0.7); stops on 403/429.

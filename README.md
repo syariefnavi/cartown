@@ -22,7 +22,7 @@ assets/      all game art the server serves (built from source/ by tools/build-a
 source/      raw art layers the build merges (not in git; copyrighted art):
   original/    the first download of the game (engine, catalog, cdn, swflib, packs, css, js) - never edit
   upstream/    files fetched later from the upstream copy of the game
-  fbgamesweb/  mirror of cartown.fbgamesweb.com (real art where the first download had stand-ins)
+  mirror/      a later mirror of the game's art (real art where the first download had stand-ins)
   cdn-dump/    the original CDN dump (3D models, paint templates, item art, part zips)
   overrides/   our own HD art (converted items, wraps, paint templates, locations, wheels) - wins over the rest
   locales/     extra languages;  images/  logo

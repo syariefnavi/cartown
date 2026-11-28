@@ -5,7 +5,7 @@
 //
 // source/original     the first download of the game (engine, catalog, cdn, swflib, packs, css, js)
 // source/upstream     files the old server fetched later from the upstream copy of the game
-// source/fbgamesweb   mirror of cartown.fbgamesweb.com (real art where the first download had stand-ins)
+// source/mirror       a later mirror of the game's art (real art where the first download had stand-ins)
 // source/cdn-dump     the original CDN dump (3D models, paint templates, item art, part zips)
 // source/overrides    our own HD art (converted items, wraps, paint templates, locations, wheels)
 // source/locales      extra languages (Indonesian)
@@ -13,7 +13,7 @@
 //
 // Every asset family is merged from several layers, lowest priority first, so a later layer replaces an
 // earlier one file by file:
-//   swflib/   converted Flash libraries:  upstream cache -> original download -> fbgamesweb mirror -> HD overrides
+//   swflib/   converted Flash libraries:  upstream cache -> original download -> mirror -> HD overrides
 //   cdn/      raw CDN files (part zips, locale, preloader, static3), plus the graphics editor's paint templates
 //             (uvguide.png), 3D models (lopoly.zip) and wrap / sticker thumbnails at the paths the engine asks for
 //   packs/, catalog/, locales/, web/ (page css + logo), engine/ (original engine bundle), meta/ (lists the HD
@@ -67,13 +67,13 @@ step('swflib', () => {
   tree(S('upstream/swflib/main'), O('swflib/main'));
   tree(S('original/cdn'), O('swflib/cdn'));   // the old /swflib route also looked here
   tree(S('original/swflib'), O('swflib'));
-  tree(S('fbgamesweb/swflib'), O('swflib'));
+  tree(S('mirror/swflib'), O('swflib'));
   tree(S('overrides/swflib'), O('swflib'));
 });
 step('cdn', () => {
   tree(S('upstream/cdn'), O('cdn'));
   tree(S('original/cdn'), O('cdn'));
-  tree(S('fbgamesweb/cdn'), O('cdn'));
+  tree(S('mirror/cdn'), O('cdn'));
   // graphics editor: paint templates (dump original over our generated ones), 3D models, thumbnails
   const uvo = S('overrides/uvguide');
   if (fs.existsSync(uvo)) for (const f of fs.readdirSync(uvo)) {
@@ -104,7 +104,7 @@ step('engine', () => {
 step('meta', () => {
   put(S('overrides/ugg/wraps.json'), O('meta/wraps.json'));
   put(S('overrides/swflib/cdn/data/6/items/_convert_report.json'), O('meta/item_art_report.json'));
-  const st = S('fbgamesweb/swflib/cdn/ugg/st');
+  const st = S('mirror/swflib/cdn/ugg/st');
   const ids = fs.existsSync(st) ? fs.readdirSync(st).map(n => (n.match(/^(\d+)\.swf$/) || [])[1]).filter(Boolean).map(Number).sort((a, b) => a - b) : [];
   fs.mkdirSync(O('meta'), { recursive: true });
   fs.writeFileSync(O('meta/stickers.json'), JSON.stringify(ids));
