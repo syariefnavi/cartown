@@ -7,7 +7,7 @@
 // source/upstream     files the old server fetched later from the upstream copy of the game
 // source/mirror       a later mirror of the game's art (real art where the first download had stand-ins)
 // source/cdn-dump     the original CDN dump (3D models, paint templates, item art, part zips)
-// source/overrides    our own HD art (converted items, wraps, paint templates, locations, wheels)
+// source/overrides    our own HD art (converted items, wraps, paint templates, locations, wheels, cdn/ raw files)
 // source/locales      extra languages (Indonesian)
 // source/images       logo
 //
@@ -94,6 +94,8 @@ step('cdn', () => {
     const m = f.match(/^(\d+)_lopoly_dae\.zip$/); if (m) put(path.join(lp, f), O('cdn/data/6/cars', m[1], 'lopoly.zip'));
   }
   tree(S('overrides/ugg/s'), O('cdn/ugg/s'), p => fs.statSync(p).isDirectory() || p.endsWith('_th.png'));
+  // our own raw CDN files (e.g. floor tile pictures items/it_<id>.jpg made from the dump's item art), highest
+  tree(S('overrides/cdn'), O('cdn'));
 });
 step('packs', () => tree(S('original/packs'), O('packs')));
 step('catalog', () => tree(S('original/catalog'), O('catalog')));
