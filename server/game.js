@@ -222,12 +222,20 @@ let SHARED_CATALOG = null;
 const sharedCatalog = () => SHARED_CATALOG || (SHARED_CATALOG = loadCatalog());
 
 // a new player's save: the starter garage with this player's ids
+// Beginner tutorial (TutorialManager -> BeginnerTutorialV6): steps 0 collect the first job, 1 start the next job,
+// 2 customize the car, 3 customize the avatar, 4 race Axel, 5 missions; complete at 6. Worker task 2 is the
+// tutorial job (catalog: me=20 coins, xe=5 XP), paid once at step 1 (TUTORIAL_V6_FIRST_XP_UPDATE).
+const TUTORIAL_VERSION = 6, TUTORIAL_DONE = 6, TUTORIAL_TASK_ID = '2';
+
 function newState(userId, name) {
   const st = JSON.parse(JSON.stringify(DEFAULT_STATE));
   const now = nowSec();
   st.user.id = String(userId);
   st.user.name = name || 'Driver';
   st.user.coins = 5000; st.user.credits = 10; st.user.xp = 0; st.user.level = 1; st.user.garage_value = 0;
+  // new players start the beginner tutorial (version 6, steps 0..5; 6 = done). Saves without these fields (players
+  // from before the tutorial was switched on) count as done.
+  st.user.tutorialStep = 0; st.user.tutorialInfo = 0;
   const carIds = {};
   st.cars = st.cars.slice(0, 1).map((c, i) => { const id = String(userId) + String(i + 1).padStart(2, '0'); carIds[c.id] = id; return { ...c, id, uid: String(userId), dp: String(now) }; });
   const bay = String(userId) + '90';
@@ -400,6 +408,24 @@ class CarTownGame {
     return true;
   }
 
+  // the tutorial job's pay (catalog worker task 2), once per player; null when already paid or not in a tutorial
+  payTutorialTask() {
+    const u = this.state.user;
+    if (u.tutorialTaskPaid || this.tutorialStep() >= TUTORIAL_DONE && u.tutorialStep === undefined) return null;
+    const t = this.catalog.tasks[TUTORIAL_TASK_ID] || {};
+    const me = parseInt(t.me, 10) || 0, xe = parseInt(t.xe, 10) || 0, fp = parseInt(t.fp, 10) || 0;
+    u.tutorialTaskPaid = true;
+    u.coins = (+u.coins || 0) + me;
+    u.xp = (+u.xp || 0) + xe;
+    return { me, xe, fp };
+  }
+
+  // beginner tutorial step for the login reply (tts): 0..5 while it runs, 6 = done (also for saves without the field)
+  tutorialStep() {
+    const s = parseInt(this.state.user.tutorialStep, 10);
+    return Number.isFinite(s) ? Math.max(0, Math.min(TUTORIAL_DONE, s)) : TUTORIAL_DONE;
+  }
+
   // daily login reward: dr = show the popup (not claimed today), dlr = last claim (ms), cfd = days in a row
   dailyAttrs() {
     const u = this.state.user, today = Math.floor(Date.now() / 86400000), last = +u.dailyLastDay || 0;
@@ -511,7 +537,7 @@ class CarTownGame {
     const cclsXml = Object.keys(this.state.claimedCollections || {}).map(id => `<ccl id="${id}"/>`).join('');
 
     // Build the master response XML
-    const xml = `<x es="1" tk="local_token_${u.id}_${now}" d="${now}" t="${now}" cs="0" ltl="0" nu="0" gid="0" lwnid="1" tts="6" ttv="6" tti="0" dlft="0" dpz="0" ${this.dailyAttrs()} sc="506" rhr="100" rhucid="" rhf="0">` +
+    const xml = `<x es="1" tk="local_token_${u.id}_${now}" d="${now}" t="${now}" cs="0" ltl="0" nu="0" gid="0" lwnid="1" tts="${this.tutorialStep()}" ttv="${TUTORIAL_VERSION}" tti="${parseInt(u.tutorialInfo, 10) || 0}" dlft="0" dpz="0" ${this.dailyAttrs()} sc="506" rhr="100" rhucid="" rhf="0">` +
       `<sus/><cwls/><ccls>${cclsXml}</ccls><cns/><rips/><mbts>${(this.state.mysteryBoxes || []).map(b => `<mbt mid="${b.level}" uid="${b.uiid}" cid="${b.cid}" ss="${b.ss || 0}"/>`).join('')}</mbts>` +
       `<advs>${advXml}</advs>` +
       `<upsrps/><ces/>` +
@@ -980,6 +1006,32 @@ class CarTownGame {
         u.dailyLastDay = today; u.dailyStreak = streak;
         this.saveState();
         return `<x es="1" rt="${r.t}" amt="${q}" fid="${r.id}" uid="${uid}"/>`;
+      }
+      // ── Beginner tutorial (see TUTORIAL_VERSION) ──
+      // SetTutorialSuggestionRequest [step] (the client calls it 'tutorialsuggestion'): progress; step 1 (first XP update) also reports the tutorial job's pay
+      // (me / xpe), which the client adds to the HUD.
+      case 'tutorialsuggestion':
+      case 'settutorialsuggestion': {
+        const prev = this.tutorialStep();
+        const step = Math.max(0, Math.min(TUTORIAL_DONE, parseInt(params[0], 10) || 0));
+        if (prev >= TUTORIAL_DONE) return `<x es="1"/>`;          // finished tutorials never restart
+        if (step > prev) u.tutorialStep = step;
+        const pay = step === 1 ? this.payTutorialTask() : null;
+        this.saveState();
+        return pay ? `<x es="1" me="${pay.me}" xpe="${pay.xe}" vs="0" fp="${pay.fp}"/>` : `<x es="1"/>`;
+      }
+      // SetTutorialInfoRequest [info]: tutorial flags the client keeps (tti at login)
+      case 'tutorialinfo':
+      case 'settutorialinfo': {
+        u.tutorialInfo = parseInt(params[0], 10) || 0;
+        this.saveState();
+        return `<x es="1"/>`;
+      }
+      // WorkerTaskCollectTutorialRequest [workerUserID, workerTaskID, foreignID]: collecting the tutorial job
+      case 'workertaskcollecttutorial': {
+        const pay = this.payTutorialTask() || { me: 0, xe: 0, fp: 0 };
+        this.saveState();
+        return `<x es="1" me="${pay.me}" xpe="${pay.xe}" vs="0" fp="${pay.fp}"/>`;
       }
       // SaveUserStateRequest: key, value ("" deletes): tutorial and popup flags
       case 'saveuserstate':

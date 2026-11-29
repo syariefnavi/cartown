@@ -1237,6 +1237,16 @@
       [0, 50, 250, 800].forEach(t => setTimeout(() => { keepWidescreenMode(); applyWideLayout(); }, t));
     });
 
+    // the server says whether this player is in the beginner tutorial (boot.platform.tutorial)
+    const CT_TUTORIAL = (() => {
+      try { return (JSON.parse(document.getElementById('ct-boot').textContent).platform || {}).tutorial === true; }
+      catch (e) { return false; }
+    })();
+    // a tutorial point in the original 760 game area -> stage point (patch tutorial-spotlight-box)
+    window.__ctBoxPoint = p => {
+      try { const q = p.clone(); q.x += window.CT_BOX_X || 0; return q; } catch (e) { return p; }
+    };
+
     function applyWideLayout() {
       keepWidescreenMode();
       installSettingsGear();
@@ -1247,13 +1257,19 @@
       const half = Math.max(0, Math.round((sw - CT_W) / 2));
       if (main.x !== half) main.x = half;
       window.CT_BOX_X = half;   // read by engine patches that place things inside the box (race bg, FOUL)
+      // Beginner tutorial (new players): its spotlight and some arrows sit at fixed points that assume the
+      // original camera (engine start zoom, then its own scroll and zoom steps). For this session leave the camera
+      // to the engine: no HD start zoom, garage framing, zoom-step changes or nudging; the original 760 view for
+      // the patched zoom clamp. Patches tutorial-spotlight-box / tutorial-stage-arrow-box add the box offset.
       // visible width for the patched zoom clamp; re-run the clamp when it changes
-      window.CT_VIEW_W = sw;   // read by the patched zoom clamp and map drag bounds
-      limitZoomOut(wide ? sw : 0);
-      applyStartZoom();
-      centreGarageOnce(sw);
+      window.CT_VIEW_W = CT_TUTORIAL ? CT_W : sw;   // read by the patched zoom clamp and map drag bounds
+      if (!CT_TUTORIAL) {
+        limitZoomOut(wide ? sw : 0);
+        applyStartZoom();
+        centreGarageOnce(sw);
+      }
       frameLocationOnce(sw);
-      if (wide) keepTownInView(sw);
+      if (wide && !CT_TUTORIAL) keepTownInView(sw);
       // extra height below the 700 box (portrait phones): pull the bottom HUD down to the edge
       const extraH = wide ? Math.max(0, Math.round(flashPlayer.stage.stageHeight - CT_H)) : 0;
       window.CT_EXTRA_H = extraH;
@@ -1310,6 +1326,9 @@
           if (Math.abs(c.scaleX - sx) > 0.001) c.scaleX = sx;
         }
       }
+      // beginner tutorial: Rusty's popup layer (on the stage) uses 760-area points (patch tutorial-popup-layer-box)
+      const tl = window.__ctTutorialLayer;
+      if (tl && tl.x !== half) tl.x = half;
       updateSceneCurtain(main, wide, half, extraH);
       restoreFuelGauge(main);
       // the renderer clears with backgroundOverride ?? stage.color

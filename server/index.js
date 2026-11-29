@@ -141,7 +141,8 @@ app.get('/', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!req.userId) return res.send(loginHtml());
   const boot = gameOf(req.userId).getBootConfig();
-  boot.platform = { wkwkOrigin: cfg.WKWK_ORIGIN, slug: cfg.WKWK_GAME_SLUG, payments: payments.enabled(), assetVersion: assetVersion() };
+  boot.platform = { wkwkOrigin: cfg.WKWK_ORIGIN, slug: cfg.WKWK_GAME_SLUG, payments: payments.enabled(), assetVersion: assetVersion(),
+    tutorial: gameOf(req.userId).tutorialStep() < 6 };   // beginner tutorial running: the page keeps the original camera
   const html = pageHtml()
     .replace(/<script type="application\/json" id="ct-boot">[\s\S]*?<\/script>/,
       `<script type="application/json" id="ct-boot">${JSON.stringify(boot).replace(/</g, '\\u003c')}</script>`)

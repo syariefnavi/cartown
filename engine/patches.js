@@ -396,6 +396,42 @@ const PATCHES = [
     to: 'if(!a||a._disposed)return!1;if(a.width*a.height>rNa)return!!(t._parent&&t._parent._children&&t._parent._children[0]!==t)',
   },
   {
+    id: 'tutorial-spotlight-box',
+    why: 'The beginner tutorial (BeginnerTutorialV6) puts its spotlight (CTABlackout, on the stage) at fixed points of the original 760x700 game area, e.g. (361,320) for the lift. On a wide screen that area starts CT_BOX_X further right, so the circle landed beside its target. Shift the point into the box (page helper __ctBoxPoint).',
+    from: 'this._doc.focusPoint(this._diameter,this._displayPoint)',
+    to: 'this._doc.focusPoint(this._diameter,globalThis.__ctBoxPoint?globalThis.__ctBoxPoint(this._displayPoint):this._displayPoint)',
+  },
+  {
+    id: 'tutorial-stage-arrow-box',
+    why: 'Same for the tutorial arrows it places straight on the stage at fixed points (AddArrowToStage): add the box offset.',
+    from: 'this._arrow.x=this._x$as,this._arrow.y=this._y$as,this._stage$as.addChild(this._arrow)',
+    to: 'this._arrow.x=this._x$as+(globalThis.CT_BOX_X||0),this._arrow.y=this._y$as,this._stage$as.addChild(this._arrow)',
+  },
+  {
+    id: 'tutorial-popup-layer-box',
+    why: 'The tutorial\'s Rusty popup holder sits on the stage at x 0 and places Rusty at fixed x in the original 760 area (RIGHT_X), so on a wide screen he stood over the lift the spotlight points at. Start the holder at the box (CT_BOX_X) and let the page keep it there (__ctTutorialLayer).',
+    from: 'this.advancedPopupManager.container.stage.addChild(this._tutorialPopupHolder)',
+    to: 'this.advancedPopupManager.container.stage.addChild((globalThis.__ctTutorialLayer=this._tutorialPopupHolder,this._tutorialPopupHolder.x=globalThis.CT_BOX_X||0,this._tutorialPopupHolder))',
+  },
+  {
+    id: 'auto-scroll-remember',
+    why: 'MapDragManager.autoMapDrag (tutorial ScrollMapProcess) moves the map with a 0.7 s tween on a helper object that writes gameSpace.x/y on every update. Remember that helper on the gameSpace so a zoom can finish it first (patch zoom-finishes-auto-scroll).',
+    from: 'addDragListeners(i){i!=null?TweenLite.to(i,.7,{',
+    to: 'addDragListeners(i){i!=null?(this._gameSpace.__ctAutoDrag=i,TweenLite.to(i,.7,{',
+  },
+  {
+    id: 'auto-scroll-remember-close',
+    why: 'Closes the bracket opened by auto-scroll-remember.',
+    from: 'onUpdate:this.onAutomatedMove,onUpdateParams:[i]}):(',
+    to: 'onUpdate:this.onAutomatedMove,onUpdateParams:[i]})):(',
+  },
+  {
+    id: 'zoom-finishes-auto-scroll',
+    why: 'The tutorial scrolls the map up (0.7 s tween), waits 1 s, then zooms in, and puts its spotlight at a fixed point that assumes the scroll ended first. Here the scroll tween can still be running when the zoom starts (killTweensOf(gameSpace) does not stop it, it tweens a helper object), so it kept writing its old end position over the zoom: the camera ended ~100 px off and the spotlight missed the lift (timing dependent). Before zooming, jump an unfinished automatic scroll to its end, as the original timing would have.',
+    from: 'tweenZoom(e){e=globalThis.__cn(e);var a=NaN,n=NaN,s=NaN,o=NaN;TweenLite.killTweensOf(this._gameSpace);',
+    to: 'tweenZoom(e){e=globalThis.__cn(e);var a=NaN,n=NaN,s=NaN,o=NaN;TweenLite.killTweensOf(this._gameSpace);var AD=this._gameSpace.__ctAutoDrag;AD&&(this._gameSpace.__ctAutoDrag=null,TweenLite.killTweensOf(AD),this._gameSpace.x=AD.destX,this._gameSpace.y=AD.destY);',
+  },
+  {
     id: 'real-rims-over-recovered',
     why: 'The bundle\'s rims add-on (recoveredRimGraphics, "aros y suspension") rebuilds ~940 rim pictures (<rim>_i_a garage/road, <rim>_a_a Edit Car) instead of loading them, and slants them ([1.06,-0.30,..] / [1.12,0.085,..]) to fit the low-res faces it was made for. The mirror download later brought the real converted art for most of them, and the slant turned those real rims to face backwards (RX-3 Race Edition, Dom\'s RX-7, Fire Truck; Pinto / Mustang / CRX were fine because their rims are not in the table). When the served art is the real picture (no "sintetica" mark), skip the rebuild and load it as is. The list is computed from assets/ when this file loads (REAL_RIMS); after rebuilding the art, touch this file so the engine is rebuilt. Other-side pictures (_i_b, mirrored for invertible cars) still come from the add-on.',
     from: 'let entry = recoveredRimGraphics.entries[name];\n    if (entry === undefined) return null;',
