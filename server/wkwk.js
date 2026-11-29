@@ -59,7 +59,7 @@ async function friendsOf(wkwkId) {
     return list;
   } catch (e) {
     console.warn('[wkwk] friends', e.message);
-    return c ? c.list : [];
+    return c ? c.list : null;   // null: unknown (wkwk.fun unreachable), not "follows nobody"
   }
 }
 

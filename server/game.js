@@ -8,6 +8,8 @@ const store = require('./store');
 const CATALOG_FILE = path.join(ASSETS, 'catalog', 'US.xml');
 const UPLOADS = path.join(DATA, 'ugg', 'u');
 const ctEvents = require('./events');   // event / feature switches (admin page /admin)
+const races = require('./races');       // friend races (Friendly Racing against wkwk.fun friends)
+const social = require('./social');     // friends (wkwk.fun follows) and who may see whose garage
 
 // made-up drivers parked at town locations (Pizza, Coffee, Diner, Drive-In)
 const LOCATION_DRIVER_BASE = 7700001;
@@ -402,7 +404,7 @@ class CarTownGame {
   // prize races per day (anti-farming): true while under the limit, and counts this one
   raceQuota(kind, max) {
     const day = Math.floor(Date.now() / 86400000), q = this.state.raceQuota || (this.state.raceQuota = {});
-    if (q.day !== day) { q.day = day; q.town = 0; q.npc = 0; }
+    if (q.day !== day) { for (const k of Object.keys(q)) delete q[k]; q.day = day; }
     if ((q[kind] || 0) >= max) return false;
     q[kind] = (q[kind] || 0) + 1;
     return true;
@@ -650,6 +652,9 @@ class CarTownGame {
     console.log(`[CarTown Local RPC] Action: "${action}", Params:`, params.slice(0, 3));
 
     const u = this.state.user;
+
+    // friend races (server/races.js); a new challenge checks the wkwk.fun friends list, so it may answer later
+    if (races.handles(action)) return races.handle(this, action, params);
 
     switch (action) {
       case 'login': {
@@ -1313,22 +1318,25 @@ class CarTownGame {
         return `<x es="1" xpe="0"/>`;
       }
 
-      case 'getusercar': {
-        const carId = String(params[0] || '');
-        const car = this.state.cars.find(c => c.id === carId) || this.state.cars[0];
-        if (car) {
-          const attrs = Object.entries(car).map(([k, v]) => `${k}="${v}"`).join(' ');
-          return `<x es="1"><c ${attrs}/></x>`;
-        }
-        return `<x es="1"/>`;
-      }
-
-      // GetUserTownRequest: user id. A neighbour's garage from their own save (read only); our own otherwise.
+      // GetUserTownRequest: user id. A neighbour's garage from their own save (read only); our own otherwise. Other
+      // players' garages only for friends and race opponents (social.canSee); NPC garages have no save (es 0, as before).
       case 'getusertown': {
         const id = String(params[0] || this.userId);
-        const st = id === this.userId ? this.state : store.loadState(id);
+        if (id === this.userId) return CarTownGame.townXml(this.state);
+        const st = store.loadState(id);
         if (!st) return `<x es="0"/>`;
-        return CarTownGame.townXml(st);
+        return social.canSee(this.userId, id).then(ok => (ok ? CarTownGame.townXml(st) : `<x es="0"/>`));
+      }
+
+      // GetUserCarRequest: [userCarID, userID]. One car of a player (a friend's car in a friend race, the results
+      // screen) as UserCar reads it: <x es="1"><c …/></x>. em 196 = the car is gone (sold), no error dialog.
+      case 'getusercar': {
+        const carId = String(params[0] || ''), id = String(params[1] || this.userId);
+        const st = id === this.userId ? this.state : store.loadState(id);
+        const car = st && (st.cars || []).find(c => String(c.id) === carId);
+        const xml = car ? `<x es="1"><c ${Object.entries(car).map(([k, v]) => `${k}="${xmlEsc(v)}"`).join(' ')}/></x>` : `<x es="0" em="196"/>`;
+        if (!car || id === this.userId) return xml;
+        return social.canSee(this.userId, id).then(ok => (ok ? xml : `<x es="0" em="196"/>`));
       }
 
       case 'getcarsntasks': {
@@ -1338,8 +1346,9 @@ class CarTownGame {
         const id = String(params[0] || '');
         const st = id && id !== this.userId ? store.loadState(id) : null;
         const attrs = o => Object.entries(o).map(([k, v]) => `${k}="${xmlEsc(v)}"`).join(' ');
-        const cars = st ? (st.cars || []).filter(c => c.ii !== '0').map(c => `<c ${attrs(c)}/>`).join('') : '';
-        return `<x es="1"><cs>${cars}</cs><wts/></x>`;
+        const xml = cs => `<x es="1"><cs>${cs}</cs><wts/></x>`;
+        if (!st) return xml('');
+        return social.canSee(this.userId, id).then(ok => xml(ok ? (st.cars || []).filter(c => c.ii !== '0').map(c => `<c ${attrs(c)}/>`).join('') : ''));
       }
 
       case 'getcarsinlocation': {

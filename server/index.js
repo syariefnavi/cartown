@@ -163,9 +163,9 @@ app.get('/api/game/catalog/:region', needUser, (req, res) => {
   res.setHeader('Cache-Control', 'private, no-cache');
   res.send(catalog.build(switches()));
 });
-app.post('/api/game/call', needUser, raw, (req, res) => {
+app.post('/api/game/call', needUser, raw, async (req, res) => {
   let xml;
-  try { xml = gameOf(req.userId).handleGameCall(req.body); } catch (e) { console.error('[game] call', req.userId, e); xml = '<x es="0" em="0"/>'; }
+  try { xml = await gameOf(req.userId).handleGameCall(req.body); } catch (e) { console.error('[game] call', req.userId, e); xml = '<x es="0" em="0"/>'; }
   res.setHeader('Content-Type', 'text/xml; charset=utf-8');
   res.send(xml);
 });

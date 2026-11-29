@@ -1,9 +1,10 @@
 // The social API the game's Facebook layer calls (/api/social/...), answered from wkwk.fun:
-//   friends = the wkwk.fun people this player follows who also play Car Town (have a save here).
+//   friends = the wkwk.fun people this player follows who also play Car Town (have a save here), plus anyone with a
+//   friend-race challenge to this player still open (follows are one-way).
 // There is no separate add-friend / request / invite system any more: adding friends happens on wkwk.fun.
 const store = require('./store');
 const wkwk = require('./wkwk');
-const { AVATAR_HOSTS, WKWK_ORIGIN } = require('./config');
+const { AVATAR_HOSTS, WKWK_ORIGIN, DEV_LOGIN, WKWK_GAME_SECRET } = require('./config');
 
 // ── profile photos ───────────────────────────────────────────────────────────────────────────────────────────
 // The engine asks /api/social/graph/<id>/picture for every player photo (patch profile-photos-wkwk). The photo is
@@ -78,19 +79,52 @@ function profileOf(id) {
   };
 }
 
-// friends who play: wkwk.fun follows mapped to Car Town ids
+// players with a friend-race challenge to this player that can still be answered (server/races.js): follows on wkwk.fun
+// are one-way, so the challenger may not be in this player's follows; without them in the friends list the game
+// would never show the challenge (RaceRefresh only matches races to neighbours)
+function openChallengers(userId) {
+  const me = String(userId), t = Math.floor(Date.now() / 1000);
+  return store.races.list().filter(r => r.u2 === me && r.ended1 && !r.hr2 && !r.dc && (r.exp || 0) > t).map(r => r.u1);
+}
+
+// friends who play: the wkwk.fun people this player follows and the players who follow this player (friendship
+// counts both ways: one follow is enough for both to race, visit and see each other), plus open challengers
 async function friendIds(userId) {
-  const acc = store.account(userId);
+  const me = String(userId);
+  const acc = store.account(me);
   if (!acc || !acc.wkwk) return [];
-  const list = await wkwk.friendsOf(acc.wkwk);
   const ids = [];
-  for (const f of list) {
-    const id = store.ctIdForWkwk(f.id);
-    if (!id || id === String(userId)) continue;
-    store.updateProfile(id, { avatar: f.avatar });    // friends' photos stay current between their logins
-    ids.push(id);
+  const add = id => { if (id && id !== me && !ids.includes(id) && store.account(id)) ids.push(id); };
+  // local testing (DEV_LOGIN, no wkwk.fun secret): dev players are all friends with each other
+  if (DEV_LOGIN && !WKWK_GAME_SECRET && String(acc.wkwk).startsWith('dev-')) {
+    store.allAccounts().filter(a => String(a.wkwk || '').startsWith('dev-')).forEach(a => add(a.id));
+  } else {
+    const list = await wkwk.friendsOf(acc.wkwk);    // null when wkwk.fun could not be reached: keep what we knew
+    if (list) {
+      const followed = [];
+      for (const f of list) {
+        const id = store.ctIdForWkwk(f.id);
+        if (!id || id === me) continue;
+        store.updateProfile(id, { avatar: f.avatar }); // friends' photos stay current between their logins
+        followed.push(id);
+      }
+      store.follows.set(me, followed);
+    }
+    for (const id of store.follows.ids(me)) add(id);
+    for (const id of store.follows.followersOf(me)) add(id);
   }
+  for (const id of openChallengers(me)) add(id);
   return ids;
+}
+
+// may this player see that player's garage, cars and photo? themselves, friends, and anyone they raced (a race is kept
+// two weeks: the results screen shows both cars and photos even when the two do not follow each other)
+async function canSee(userId, id) {
+  const me = String(userId);
+  id = String(id);
+  if (id === me) return true;
+  if (store.races.list().some(r => (r.u1 === me && r.u2 === id) || (r.u2 === me && r.u1 === id))) return true;
+  return (await friendIds(me)).includes(id);
 }
 
 async function handle(req, res, userId) {
@@ -102,8 +136,8 @@ async function handle(req, res, userId) {
   if (/^\/graph\/[^/]+\/picture/.test(p)) {
     const seg = p.split('/')[2];
     const id = seg === 'me' ? String(userId) : seg;
-    // your own photo and your friends' (customers, friends bar, their garages); nobody else's
-    const visible = id === String(userId) || (await friendIds(userId)).includes(id);
+    // your own photo, your friends' (customers, friends bar, their garages) and race opponents'; nobody else's
+    const visible = await canSee(userId, id);
     const acc = visible ? store.account(id) : null;
     const src = acc && acc.avatar ? avatarSource(acc.avatar) : null;
     const photo = src ? await fetchPhoto(src) : null;
@@ -146,4 +180,4 @@ async function handle(req, res, userId) {
   return res.status(410).json({ ok: false, error: 'use_wkwk_friends' });
 }
 
-module.exports = { handle, profileOf, friendIds };
+module.exports = { handle, profileOf, friendIds, canSee };

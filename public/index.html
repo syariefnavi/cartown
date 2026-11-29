@@ -368,7 +368,14 @@
             const o = args.find(a => a && typeof a === 'object') || {};
             toWkwk('wkwk:share', { title: String(o.name || o.title || 'Car Town').slice(0, 120), text: String(o.description || o.caption || '').slice(0, 500),
               image: typeof o.picture === 'string' ? o.picture : '', link: WK + '/apps/' + (plat.slug || 'cartown') });
-          } else if (/invite|friend|gift|crew|neighbou?r/i.test(name)) {
+          } else if (/invite/i.test(name)) {
+            // "Add Friends" / "Invite Friends!" (sendInvite [message, title]): the Facebook invite dialog's place is an
+            // invite post on the player's wkwk.fun feed with the game link (wkwk.fun asks the player before posting).
+            // Whoever follows them and starts playing becomes a Car Town friend (friendship counts both ways).
+            const msg = args.find(a => typeof a === 'string' && a.length > 20) || 'Join me in Car Town!';
+            toWkwk('wkwk:share', { title: 'Race me in Car Town!', text: String(msg).replace(/Car Town EX/g, 'Car Town').slice(0, 500),
+              image: '', link: WK + '/apps/' + (plat.slug || 'cartown') });
+          } else if (/friend|gift|crew|neighbou?r/i.test(name)) {
             toWkwk('wkwk:friends', { reason: name });
           } else if (/credit|pay|buy|purchase|offer/i.test(name)) {
             window.ctOpenTopup();

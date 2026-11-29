@@ -432,6 +432,30 @@ const PATCHES = [
     to: 'tweenZoom(e){e=globalThis.__cn(e);var a=NaN,n=NaN,s=NaN,o=NaN;TweenLite.killTweensOf(this._gameSpace);var AD=this._gameSpace.__ctAutoDrag;AD&&(this._gameSpace.__ctAutoDrag=null,TweenLite.killTweensOf(AD),this._gameSpace.x=AD.destX,this._gameSpace.y=AD.destY);',
   },
   {
+    id: 'friend-race-keep-answered',
+    why: 'Answering a friend\'s race challenge (RaceAFriendPage): once the answer is on the server the race list may refresh while the results are still up (isRacing is already false), and the refresh leaves the friend without that race (the server lists a challenge to answer only until it is answered; listing it longer would show it as incoming again). Done then crashed on opponent.race (null.userCar2) and the reply message (raceendanswermessage) was never sent. Remember the race when accepting and put it back for Done and for closing the results.',
+    from: 'acceptChallengeOnServer(){var e=new RacingEvent(RacingEvent.ACCEPT_CHALLENGE_ON_SERVER,this._opponent,this._userCar)',
+    to: 'acceptChallengeOnServer(){this._ctRace=this._opponent.race;var e=new RacingEvent(RacingEvent.ACCEPT_CHALLENGE_ON_SERVER,this._opponent,this._userCar)',
+  },
+  {
+    id: 'friend-race-garage-button',
+    why: 'The Race button in a friend\'s garage (RacingEvent.CHALLENGE_FRIEND) always started a new challenge, unless our own challenge to them was still unanswered ("already pending"). When the friend had challenged us, the page then answered that race in challenger mode (racestartanswer, then raceendchallenge); when our challenge had its results waiting, it tried to answer our own race and the server refused (Oops). Do what the friend list does for those states: open their challenge (VIEW) or our results (RESULTS).',
+    from: 'handleChallengeFriend(e){if(this._practiceOnlyMode=!1,this.closeAbstractPopup(),this.checkIfHasPending(e.neighbor)){this.showAlreadyPending();return}',
+    to: 'handleChallengeFriend(e){var CR=e.neighbor&&e.neighbor.race;if(CR&&e.neighbor.id==CR.userID1&&!CR.hasUser2Raced&&!CR.isDeclined){this.handleViewChallenge(e);return}if(CR&&e.neighbor.id==CR.userID2&&(CR.hasUser2Raced||CR.isDeclined)){this.handleViewResults(e);return}if(this._practiceOnlyMode=!1,this.closeAbstractPopup(),this.checkIfHasPending(e.neighbor)){this.showAlreadyPending();return}',
+  },
+  {
+    id: 'friend-race-keep-answered-done',
+    why: 'Done after answering: put the remembered race back (patch friend-race-keep-answered).',
+    from: 'handleDoneRacing(e){var a=null;this._myResults.visible=!1,this._challenged?(this._opponent.race.userCar2=this._userCar',
+    to: 'handleDoneRacing(e){var a=null;this._challenged&&this._opponent&&!this._opponent.race&&this._ctRace&&(this._opponent.race=this._ctRace);this._myResults.visible=!1,this._challenged?(this._opponent.race.userCar2=this._userCar',
+  },
+  {
+    id: 'friend-race-keep-answered-close',
+    why: 'Closing the answer results (sends the reply message, needs race.raceID): put the remembered race back first (patch friend-race-keep-answered).',
+    from: 'this._challenged&&(this.sendChallengeeMessage(),this._opponent.race.hasUser2Raced=!0,this.removeRace())',
+    to: 'this._challenged&&(this._opponent&&!this._opponent.race&&this._ctRace&&(this._opponent.race=this._ctRace),this.sendChallengeeMessage(),this._opponent.race.hasUser2Raced=!0,this.removeRace(),this._ctRace=null)',
+  },
+  {
     id: 'real-rims-over-recovered',
     why: 'The bundle\'s rims add-on (recoveredRimGraphics, "aros y suspension") rebuilds ~940 rim pictures (<rim>_i_a garage/road, <rim>_a_a Edit Car) instead of loading them, and slants them ([1.06,-0.30,..] / [1.12,0.085,..]) to fit the low-res faces it was made for. The mirror download later brought the real converted art for most of them, and the slant turned those real rims to face backwards (RX-3 Race Edition, Dom\'s RX-7, Fire Truck; Pinto / Mustang / CRX were fine because their rims are not in the table). When the served art is the real picture (no "sintetica" mark), skip the rebuild and load it as is. The list is computed from assets/ when this file loads (REAL_RIMS); after rebuilding the art, touch this file so the engine is rebuilt. Other-side pictures (_i_b, mirrored for invertible cars) still come from the add-on.',
     from: 'let entry = recoveredRimGraphics.entries[name];\n    if (entry === undefined) return null;',
