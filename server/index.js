@@ -16,6 +16,7 @@ const catalog = require('./catalog');
 const events = require('./events');
 const locales = require('./locales');
 const payments = require('./payments');
+const photos = require('./photos');
 const { CarTownGame, sharedCatalog } = require('./game');
 
 const app = express();
@@ -176,6 +177,7 @@ app.post('/api/game/graphics-upload', needUser, raw, (req, res) => {
   res.send(xml);
 });
 app.post('/api/game/boot-log', (req, res) => res.status(204).end());
+photos.routes(app, { needUser });            // Picture > Post!: keep the photo, answer its address (before /api/social/*)
 app.all('/api/social/*', needUser, raw, (req, res) => social.handle(req, res, req.userId).catch(e => { console.error('[social]', e); res.status(500).json({ ok: false }); }));
 
 // ── top-up (payments.js) ─────────────────────────────────────────────────────────────────────────────────

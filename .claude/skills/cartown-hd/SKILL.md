@@ -337,6 +337,15 @@ Gotchas (each one cost time before):
   the body is opaque and the spot `drop` px higher was not tire (the fender). Covers `CarDisplay` (garage, town, Edit
   Car); race cars (`AnimatedCarDisplay`) keep separate wheel bitmaps that are not trimmed.
 
+## Garage photos (Picture button > Publish a photo! > Post!)
+
+- The engine posts the picture as a Graph API photo upload (`/me/photos` -> `POST /api/social/graph/me/photos`, old
+  AS3 multipart, boundary `-------`, no Content-Type). `server/photos.js` keeps it (JPEG only, 3 MB, 20 a day, newest 30)
+  in `data/photos/<player>/<random>.jpg`, served publicly at `/photos/<player>/<random>.jpg`, and answers `{id, url,
+  message}`. The page's fetch hook (public/index.html, `__ctLastPhoto`) sends `wkwk:share` with that address; wkwk.fun
+  shows it only when the address is https (PUBLIC_ORIGIN). The game's "upload complete" popup appears regardless.
+- Before 2026-11-30 the upload fell into social.js's `/graph/me` branch and was thrown away.
+
 ## Profile photos (wkwk.fun avatars)
 
 - The engine builds every player photo as `FacebookURLDefaults.GRAPH_URL + "/<id>/picture?type=square"`; patch

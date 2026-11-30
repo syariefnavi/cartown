@@ -384,6 +384,23 @@
           }
         });
       };
+      // Picture > "Publish a photo!" > Post!: the engine uploads the garage picture as a Graph API photo post
+      // (/api/social/graph/me/photos); the server keeps it (server/photos.js) and answers its https address, which goes
+      // to wkwk.fun's share dialog (it asks the player before posting). window.__ctLastPhoto: the last answer (tests).
+      const fetchBeforePhotos = window.fetch;
+      window.fetch = function (input, init) {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        const pending = fetchBeforePhotos.apply(this, arguments);
+        if (/\/api\/social\/graph\/me\/photos(\?|$)/.test(url) && init && String(init.method || '').toUpperCase() === 'POST') {
+          pending.then(r => (r.ok ? r.clone().json() : null)).then(d => {
+            if (!d || typeof d.url !== 'string') return;
+            window.__ctLastPhoto = d;
+            toWkwk('wkwk:share', { title: 'My Car Town garage', text: String(d.message || 'Come and see my garage in Car Town!').slice(0, 500),
+              image: d.url, link: WK + '/apps/' + (plat.slug || 'cartown') });
+          }).catch(() => {});
+        }
+        return pending;
+      };
       // wkwk.fun may tell us friends changed (followed someone): reload the neighbour bar on next game start
       window.addEventListener('message', e => {
         if (e.origin !== WK || !e.data || typeof e.data !== 'object') return;
