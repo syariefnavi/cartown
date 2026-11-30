@@ -361,8 +361,28 @@ neighbour panel; invites/gifts/wall posts go to wkwk.fun through `__ctPlatformHo
 
 - `tools/build-assets.js` plans every path first (last layer wins), then makes `assets/` match exactly. `X.json` and
   `X.json.bin` count as one file (the server answers either name). Layers, lowest first: `/swflib`: upstream/cdn,
-  upstream/swflib, original/cdn, original/swflib, mirror/swflib, overrides/swflib; `/cdn`: upstream/cdn, original/cdn,
-  mirror/cdn (only part zips and sticker thumbnails win), then uvguide / lopoly / wrap thumbnails.
+  upstream/swflib, original/cdn, capture/cdn, original/swflib, mirror/swflib, capture/swflib, overrides/swflib; `/cdn`:
+  upstream/cdn, original/cdn, mirror/cdn (only part zips and sticker thumbnails win), capture/cdn, then uvguide / lopoly /
+  wrap thumbnails, overrides/cdn.
+- cartown.fbgamesweb.com blocks automated downloads (Cloudflare 403 "Sorry, you have been blocked", 2026-11-30, robots.txt
+  still 200). Do not fetch from it or work around the block (no fake browser, no driving the user's Chrome or the Browser
+  pane there). Newer art comes from the user's own play session: they export a HAR from Chrome DevTools and
+  `node tools/import-capture.js <file.har> --only data/6/avatar,static3/adventures` copies the art into `source/capture/`
+  (git-ignored); then build-assets and compare-premerge (captured paths count as intended). The original CDN
+  (d2lcjxq3hpzw9v.cloudfront.net) no longer resolves. The site re-made its art in Nov 2026 (new numbering/sizes), so the
+  importer takes a library whole or not at all; layouts come from the HAR's /packs/meta.bin (our page never loads packs,
+  it fetches each library.json). First import 2026-11-30: avatar textures + Route 66 slice 1-2, passport, inventory;
+  134 libraries held back (map slices 3-8, most adventure popups) until a session loads them.
+- Route 66 (adventure 12) request names are NOT the class names: read them at runtime
+  (`getDefinitionByName('com.ciegames.cartown.integrations.adventures.remote.<Class>')`, call the remoteCallName getter).
+  `server/game.js advAction()` maps them (adventureadvance, adventurestart, adventurenodecomplete for normal AND shop
+  stops, adventurebossrace*, adventureobstaclecomplete, adventurebuyshopitem, advbuytreasurekey, buyadventurecoin,
+  advrefillenergy, buyconsumable with one parameter, advgiftfuel). Step prizes are tags named by AdvLootType
+  (c coins, ac Route 66 dollars, k key c=chest cid=colour 0-5, p blue points…). Checked 2026-11-30 on stops 1-7 (GO!,
+  normal stop, boss win/lose, obstacle, chest, key drop); shop, milestone and energy purchase not played yet.
+- Avatar 3D clothes: the 3D avatar paints `avatar/assets3d/<material>.jpg` (shirt_<id> + sleeve_<id>, pants_<id>,
+  skirt_<id>, hat_<id>, hair_<id>; 128×128 UV atlas, areas in CarTownMain binaryData 3574 AvatarSettingsMap). Only 18
+  were on disk on 2026-11-30, so most clothes (e.g. Blue Honda T-Shirt, id 83) do not change the 3D avatar.
 - `node tools/compare-premerge.js` re-implements the old multi-game server's HD lookup rules and compares every file
   with `assets/` (must say SAME AS PRE-MERGE, apart from 4 raw car-288 .swf files the game never asks for). Run it
   after any change to the build script. Missing upstream files are what made the avatar arms, the Daily Bonus and
@@ -371,6 +391,10 @@ neighbour panel; invites/gifts/wall posts go to wkwk.fun through `__ctPlatformHo
   layer below instead. AdvGlobalDependencies.swf is there: the mirror's version drew the Route 66 friends bar, energy bar
   and currency bar as huge broken shapes. When a screen looks messy, compare the layers' versions of the library that
   defines its graphics classes (grep the class name in library.json) and test one by one before adding a folder here.
+- To keep a few good drawings from a skipped library, graft them: `node tools/graft-symbols.js --lib <swflib/...swf>
+  --from mirror --into original --class A,B` writes source/overrides/<lib>/ (the --into library + the copied drawing trees
+  under new numbers). Done 2026-11-30 for the Route 66 roof luggage (AdvCarAccessoryLeftDown/LeftUp/RightDown/RightUp:
+  the mirror's 96×70 pictures instead of the original's plain box). Re-run it if the original library changes.
 
 ## Rim pictures and the rims add-on
 

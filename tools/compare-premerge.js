@@ -78,12 +78,18 @@ const same = (a, b) => {
 const CHOICES = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'art-choices.json'), 'utf8')).skipMirror || {})
   .map(p => p.replace(/^swflib\//, ''));
 let intended = 0;
+// files brought in from your own fbgamesweb session (source/capture, tools/import-capture.js) replace older art on purpose
+const CAPTURED = { '/swflib': new Set(), '/cdn': new Set() };
+for (const r of walk(S('capture/swflib'))) { CAPTURED['/swflib'].add(r); CAPTURED['/swflib'].add(r.replace(/\.json\.bin$/, '.json')); CAPTURED['/swflib'].add(r.replace(/\.json$/, '.json.bin')); }
+for (const r of walk(S('capture/cdn'))) { CAPTURED['/cdn'].add(r); CAPTURED['/swflib'].add('cdn/' + r); }
+let captured = 0;
 
 function compare(label, requests, oldFn, newFn) {
   let ok = 0, missing = 0, extra = 0, differ = 0;
   const ex = { missing: [], differ: [] };
   for (const rel of requests) {
     if (label === '/swflib' && CHOICES.some(c => rel === c || rel.startsWith(c + '/'))) { intended++; continue; }
+    if (CAPTURED[label].has(rel)) { captured++; continue; }
     const o = oldFn(rel), n = newFn(rel);
     if (!o && !n) continue;
     if (o && !n) { missing++; if (ex.missing.length < 8) ex.missing.push(rel); continue; }
@@ -110,5 +116,6 @@ for (const f of fs.readdirSync(S('cdn-dump/LoPoly'))) { const m = f.match(/^(\d+
 
 const bad = compare('/swflib', sw, oldSwflib, newSwflib) + compare('/cdn', cdn, oldCdn, newCdn);
 if (intended) console.log(`(${intended} requests in tools/art-choices.json folders differ on purpose; not counted)`);
+if (captured) console.log(`(${captured} requests come from source/capture, your own fbgamesweb session; not counted)`);
 console.log(bad ? `\n${bad} request(s) differ from the pre-merge page` : '\nSAME AS PRE-MERGE');
 process.exit(bad ? 1 : 0);

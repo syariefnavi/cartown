@@ -86,6 +86,15 @@ function loadCatalog() {
   for (const m of section('acs').matchAll(/<ac\s([^>]*)>/g)) { const a = attrsOf(m[1]); cat.advCurrencyPackages[a.id] = a; }
   cat.advShopItemLevels = {};
   for (const m of section('asils').matchAll(/<il\s([^>]*)>/g)) { const a = attrsOf(m[1]); cat.advShopItemLevels[a.id] = a; }
+  // bosses <advbs rm sm om><advb id(node) cid(car)/>
+  cat.advBosses = {};
+  for (const m of ((xml.match(/<advbs[\s>][\s\S]*?<\/advbs>/) || [''])[0]).matchAll(/<advb\s([^>]*)>/g)) {
+    const a = attrsOf(m[1]); cat.advBosses[a.id] = a;
+  }
+  cat.advBossMultiplier = Number(((xml.match(/<advbs\s([^>]*)>/) || [])[1] || '').replace(/^.*\bsm="([\d.]+)".*$/, '$1')) || 0.75;
+  // consumables <cns><cn id cid(1 car fuel, 2 Route 66 energy refills) cp(credits) sz(amount)/>
+  cat.consumables = {};
+  for (const m of section('cns').matchAll(/<cn\s([^>]*)>/g)) { const a = attrsOf(m[1]); cat.consumables[a.id] = a; }
   return cat;
 }
 
@@ -647,9 +656,10 @@ class CarTownGame {
       payload = body;
     }
 
-    const action = String(payload.a || '').toLowerCase();
+    const sent = String(payload.a || '').toLowerCase();
     const params = Array.isArray(payload.p) ? payload.p : [];
-    console.log(`[CarTown Local RPC] Action: "${action}", Params:`, params.slice(0, 3));
+    const action = this.advAction(sent, params);
+    console.log(`[CarTown Local RPC] Action: "${sent}"${action !== sent ? ` (${action})` : ''}, Params:`, params.slice(0, 3));
 
     const u = this.state.user;
 
@@ -1446,7 +1456,20 @@ class CarTownGame {
         ev.nc = '0';
         const stepCoin = 25;
         this.addRewards({ money: stepCoin });
-        const ps = Array.from({ length: stepsCount }, (_, i) => i === 0 ? `<c am="${stepCoin}"/>` : `<p/>`).join('');
+        // one tag per step, named by its prize (AdvLootType: c coins, ac Route 66 coins, k key, p blue points…);
+        // <s/> is no prize (an empty <p/> would be read as 0 blue points)
+        const steps = Array.from({ length: stepsCount }, (_, i) => i === 0 ? `<c am="${stepCoin}"/>` : `<s/>`);
+        // keys for a chest you found but have not opened: half the stops drop one colour you still lack
+        if (!ev.chests) ev.chests = {};
+        const chestId = Object.keys(ev.chests).find(id => ev.chests[id].s === 0
+          && new Set((ev.chests[id].keys || []).map(String)).size < 6);
+        if (chestId && stepsCount > 1 && Math.random() < 0.5) {
+          const have = new Set((ev.chests[chestId].keys || []).map(String));
+          const color = [0, 1, 2, 3, 4, 5].find(c => !have.has(String(c)));
+          ev.chests[chestId].keys = [...(ev.chests[chestId].keys || []), color];
+          steps[stepsCount - 1] = `<k c="${chestId}" cid="${color}"/>`;
+        }
+        const ps = steps.join('');
         this.saveState();
         return `<x es="1">${this.advUaXml(ev)}<ps>${ps}</ps></x>`;
       }
@@ -1466,7 +1489,12 @@ class CarTownGame {
       case 'advbossracestart': {
         const ev = this.getAdv(params[0]);
         const nodeNum = ev ? (Number(ev.n) || 1) : 1;
-        const s = Math.round(700 + Math.min(200, nodeNum) * 3);
+        // the boss's score: its car's performance (catalog <c s>, the number the encounter popup shows) times the
+        // catalog's boss multiplier (<advbs rm sm om>, 0.75 for every surface)
+        const boss = (this.catalog.advBosses || {})[String(nodeNum)];
+        const car = boss && this.catalog.cars[String(boss.cid)];
+        const s = car && Number(car.s) ? Math.round(Number(car.s) * (this.catalog.advBossMultiplier || 0.75))
+          : Math.round(300 + Math.min(200, nodeNum) * 2);
         this._advBossScore = s;
         return `<x es="1" s="${s}"/>`;
       }
@@ -1478,8 +1506,8 @@ class CarTownGame {
         const win = myScore >= (this._advBossScore || 700) && myScore > 0 ? 1 : 0;
         this._advBossScore = null;
         let ps = '';
+        ev.nc = '1';           // win or lose the stop is done (the game marks it complete either way)
         if (win) {
-          ev.nc = '1';
           const coins = 250;
           const curr = 2;
           this.addRewards({ money: coins, xp: 25 });
@@ -1494,10 +1522,14 @@ class CarTownGame {
         const ans = Number(params[0]) || 1;
         const ev = this.getAdv(params[1]);
         if (!ev) return `<x es="0" em="1"/>`;
-        const win = ans === 1 ? 1 : 0;
+        // the three answers (<ob a1 a2 a3>) are the off-road, racing and street way past the obstacle ("climb it",
+        // "race around it", "sit and admire it"); the one that fits the Route 66 car's class (catalog <c ac>) wins
+        const advCar = (this.state.cars || []).find(c => String(c.id) === String(ev.ucid));
+        const cls = advCar && this.catalog.cars[String(advCar.cid)] ? this.catalog.cars[String(advCar.cid)].ac : '';
+        const win = ans === ({ or: 1, r: 2, s: 3 }[cls] || 1) ? 1 : 0;
         let ps = '';
+        ev.nc = '1';           // win or lose the stop is done (the game marks it complete either way)
         if (win) {
-          ev.nc = '1';
           const coins = 150;
           const curr = 1;
           this.addRewards({ money: coins, xp: 15 });
@@ -1532,10 +1564,17 @@ class CarTownGame {
       }
 
       case 'advbuychestkey': {
+        // sent as advbuytreasurekey [colour + 6 × chest id, adv id] (AdvBuyChestKeyRequest); price consts@advtckp
         const ev = this.getAdv(params[1]);
-        const price = 5;
+        if (!ev) return `<x es="0" em="1"/>`;
+        const v = Number(params[0]) || 0;
+        const chestId = String(Math.floor(v / 6)), color = v % 6;
+        const price = Number(this.catalog.consts.advtckp) || 5;
         if ((Number(u.credits) || 0) < price) return `<x es="0" em="101"/>`;
         u.credits = Number(u.credits) - price;
+        if (!ev.chests) ev.chests = {};
+        const ch = ev.chests[chestId] || (ev.chests[chestId] = { s: 0, keys: [] });
+        ch.keys = [...(ch.keys || []), color];
         this.saveState();
         return `<x es="1"/>`;
       }
@@ -1544,6 +1583,12 @@ class CarTownGame {
         const itemId = String(params[0] || '');
         const ev = this.getAdv(params[1]);
         if (!ev) return `<x es="0" em="1"/>`;
+        // shop items <asils><il id t l c(price in Route 66 coins)>; the game takes the coins off on its side too
+        const il = (this.catalog.advShopItemLevels || {})[itemId];
+        const price = il ? Number(il.c) || 0 : 0;
+        if ((Number(ev.c) || 0) < price) return `<x es="0" em="1"/>`;
+        ev.c = String((Number(ev.c) || 0) - price);
+        if (!Array.isArray(ev.ils)) ev.ils = [];
         if (itemId && !ev.ils.includes(itemId)) ev.ils.push(itemId);
         this.saveState();
         return `<x es="1"/>`;
@@ -1593,9 +1638,14 @@ class CarTownGame {
       }
 
       case 'advbuyenergy': {
+        // sent as buyconsumable [consumable id]: <cn cid="2"> packs of energy refills (sz) for credits (cp)
         const ev = this.getAdv();
         if (!ev) return `<x es="0" em="1"/>`;
-        ev.r = String((Number(ev.r) || 0) + 1);
+        const cn = (this.catalog.consumables || {})[String(params[0])];
+        const price = cn ? Number(cn.cp) || 0 : 0;
+        if ((Number(u.credits) || 0) < price) return `<x es="0" em="101"/>`;
+        u.credits = (Number(u.credits) || 0) - price;
+        ev.r = String((Number(ev.r) || 0) + (cn ? Number(cn.sz) || 1 : 1));
         this.saveState();
         return `<x es="1" r="${ev.r}"/>`;
       }
@@ -1644,12 +1694,39 @@ class CarTownGame {
     return list.find(e => String(e.id) === '12') || list[0] || null;
   }
 
+  // Route 66 requests under the names the engine really sends (each request class's remoteCallName, read from the
+  // running game on 2026-11-30) -> the adventure cases in handleGameCall, which were first written under guessed
+  // names (only advopenpassport, advopenchest, advchestcomplete, advmilestonecomplete and advcomplete were right).
+  // Two names are shared: adventurenodecomplete is sent for a normal stop and for a shop stop (told apart by the
+  // current stop's type), buyconsumable for Route 66 energy (AdvBuyEnergyRequest: one parameter) and the consumable
+  // shop (BuyConsumableRequest: id + canUseMoney).
+  advAction(action, params) {
+    const ADV = {
+      adventurestart: 'advstart', adventureadvance: 'advnodeadvance',
+      adventurebossracestart: 'advbossracestart', adventurebossracecomplete: 'advbossracecomplete',
+      adventureobstaclecomplete: 'advobstaclecomplete', adventurebuyshopitem: 'advpurchaseitem',
+      advbuytreasurekey: 'advbuychestkey', buyadventurecoin: 'advbuycurrency', advrefillenergy: 'advconsumeenergy',
+      advgiftfuel: 'advsendenergytofriend',
+    };
+    if (ADV[action]) return ADV[action];
+    if (action === 'adventurenodecomplete') {
+      const ev = this.getAdv(params[0]);
+      const node = ev && this.catalog.advNodes[String(ev.n)];
+      return node && node.t === 'Store' ? 'advshopcomplete' : 'advnodecomplete';
+    }
+    if (action === 'buyconsumable' && params.length < 2) return 'advbuyenergy';
+    return action;
+  }
+
   advChestsXml(ev) {
     const chests = ev.chests || {};
     const rows = [];
     for (let i = 1; i <= 6; i++) {
       const ch = chests[String(i)] || { s: -1, keys: [] };
-      const tcks = (ch.keys || []).map(k => `<tck id="${k}"/>`).join('');
+      // keys: one entry per key found, its colour 0-5 (AdvKey.NUMBER_OF_COLORS); the game reads <tck cid n(count)>
+      const counts = {};
+      for (const k of ch.keys || []) if (/^[0-5]$/.test(String(k))) counts[k] = (counts[k] || 0) + 1;
+      const tcks = Object.entries(counts).map(([cid, n]) => `<tck cid="${cid}" n="${n}"/>`).join('');
       rows.push(`<tc id="${i}" s="${ch.s}"><tcks>${tcks}</tcks></tc>`);
     }
     return `<atcs>${rows.join('')}</atcs>`;

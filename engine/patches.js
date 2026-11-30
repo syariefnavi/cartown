@@ -461,6 +461,30 @@ const PATCHES = [
     from: 'let entry = recoveredRimGraphics.entries[name];\n    if (entry === undefined) return null;',
     to: 'let entry = recoveredRimGraphics.entries[name];\n    if (entry === undefined || (globalThis.__ctRealRims ??= new Set(' + JSON.stringify(REAL_RIMS) + ')).has(name)) return null;',
   },
+  {
+    id: 'route66-timer-labels-below-digits',
+    why: 'Route 66 TIME LEFT panel (AdvCountdownHudView): the DAY / HR / MIN / SEC labels are placed at half the digit row\'s height minus 7. Here the flip digits measure 34 high (-3..31), so the labels landed at y 10, on top of the digits. Put them just under the digits (row height - 4 = 30; the row starts at 30, so the labels sit at 60..74). HR / MIN / SEC copy DAY\'s y. Patch route66-timer-panel-taller makes room for them.',
+    from: 'this._daysFld.y=this._digitsHolder.height*.5-7',
+    to: 'this._daysFld.y=this._digitsHolder.height-4',
+  },
+  {
+    id: 'route66-prize-car-centred',
+    why: 'Route 66 Prize / Grand Prize badges (AdvMilestoneDockIcon): TrimmedCarThumbnail centres the car on its own origin, and the badge adds it at prizeHolder (0,0). In the converted AdvGlobalDependencies.swf the prizeHolder\'s placeholder box is drawn from its top-left corner (0,0..64,40, the circle\'s centre is the box\'s centre), so the car sat 32 px left and 20 px up, half out of the circle. Put the car on the centre of the placeholder box (no change when a library draws it centred on 0,0).',
+    from: 'u.addEventListener(TrimmedCarContainerEvent.READY,this.onTrimmedImageReady),h.prizeHolder.addChild(u)',
+    to: 'u.addEventListener(TrimmedCarContainerEvent.READY,this.onTrimmedImageReady),(p=>{var b=p.getBounds(p);u.x=b.x+b.width/2,u.y=b.y+b.height/2,p.addChild(u)})(h.prizeHolder)',
+  },
+  {
+    id: 'route66-prize-badge-centred',
+    why: 'The same badges centre themselves with x = -width/2, y = -height/2, which assumes the drawing starts at 0,0. In the converted AdvMilestoneDockIconGfx the circle is drawn from -6 and the labels from -8, so the badge sat 8 px left and the circle was clipped at the left screen edge (dock x = 46). Centre on the drawing\'s real bounds.',
+    from: 'h=this._content$as,h.x=-h.width*.5,h.y=-h.height*.5,this.addContent(h)',
+    to: 'h=this._content$as,h.x=-(h.getBounds(h).x+h.width*.5),h.y=-(h.getBounds(h).y+h.height*.5),this.addContent(h)',
+  },
+  {
+    id: 'route66-timer-panel-taller',
+    why: 'The TIME LEFT panel background (AdventureCountdownGfx.bg) is 70 high and ends right under the digits; stretch it to 84 so the DAY / HR / MIN / SEC labels moved under the digits (patch route66-timer-labels-below-digits) sit inside it.',
+    from: 'this._countdownHud=new AdventureCountdownGfx,this.addChild(this._countdownHud)',
+    to: 'this._countdownHud=new AdventureCountdownGfx,this._countdownHud.bg&&(this._countdownHud.bg.scaleY=1.2),this.addChild(this._countdownHud)',
+  },
 ];
 
 /** Apply PATCHES to the original bundle text. Returns { js, report }. */

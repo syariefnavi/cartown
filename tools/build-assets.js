@@ -6,6 +6,8 @@
 // source/original     the first download of the game (engine, catalog, cdn, swflib, packs, css, js)
 // source/upstream     files the old server fetched later from the upstream copy of the game
 // source/mirror       a later mirror of the game's art (real art where the first download had stand-ins)
+// source/capture      files your own browser loaded on cartown.fbgamesweb.com (tools/import-capture.js, from a HAR):
+//                     the newest copy of the site's art, above the older downloads, below our HD overrides (optional)
 // source/cdn-dump     the original CDN dump (3D models, paint templates, item art, part zips)
 // source/overrides    our own HD art (converted items, wraps, paint templates, locations, wheels, cdn/ raw files)
 // source/locales      extra languages (Indonesian)
@@ -13,7 +15,7 @@
 //
 // Every asset family is merged from several layers, lowest priority first, so a later layer replaces an
 // earlier one file by file:
-//   swflib/   converted Flash libraries:  upstream cache -> original download -> mirror -> HD overrides
+//   swflib/   converted Flash libraries:  upstream cache -> original download -> mirror -> capture -> HD overrides
 //   cdn/      raw CDN files (part zips, locale, preloader, static3), plus the graphics editor's paint templates
 //             (uvguide.png), 3D models (lopoly.zip) and wrap / sticker thumbnails at the paths the engine asks for
 //   packs/, catalog/, locales/, web/ (page css + logo), engine/ (original engine bundle), meta/ (lists the HD
@@ -65,6 +67,7 @@ const notSkipped = srcRoot => dstRoot => p => {
   const dst = path.join(dstRoot, path.relative(srcRoot, p));
   return !SKIP_MIRROR.some(f => dst === f || dst.startsWith(f + path.sep));
 };
+const optional = (src, dst, filter) => { if (fs.existsSync(src)) tree(src, dst, filter); };   // source/capture
 const step = (name, fn) => { const t = Date.now(); const n0 = plan.size; fn(); console.log(`${name}: ${plan.size - n0} paths (${Date.now() - t} ms)`); };
 
 step('swflib', () => {
@@ -72,14 +75,18 @@ step('swflib', () => {
   tree(S('upstream/swflib/cdn'), O('swflib/cdn'));
   tree(S('upstream/swflib/main'), O('swflib/main'));
   tree(S('original/cdn'), O('swflib/cdn'));   // the old /swflib route also looked here
+  optional(S('capture/cdn'), O('swflib/cdn'));   // newer raw files (e.g. avatar 3D textures), same way
   tree(S('original/swflib'), O('swflib'));
   tree(S('mirror/swflib'), O('swflib'), notSkipped(S('mirror/swflib'))(O('swflib')));
+  // same site as the mirror, so the folders whose mirror version is broken stay skipped for the capture too
+  optional(S('capture/swflib'), O('swflib'), notSkipped(S('capture/swflib'))(O('swflib')));
   tree(S('overrides/swflib'), O('swflib'));
 });
 step('cdn', () => {
   tree(S('upstream/cdn'), O('cdn'));
   tree(S('original/cdn'), O('cdn'));
   tree(S('mirror/cdn'), O('cdn'));
+  optional(S('capture/cdn'), O('cdn'));
   // graphics editor: paint templates (dump original over our generated ones), 3D models, thumbnails
   const uvo = S('overrides/uvguide');
   if (fs.existsSync(uvo)) for (const f of fs.readdirSync(uvo)) {
