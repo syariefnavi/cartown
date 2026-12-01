@@ -408,11 +408,23 @@
         }
         return pending;
       };
-      // wkwk.fun may tell us friends changed (followed someone): reload the neighbour bar on next game start
+      // wkwk.fun may tell us friends changed (followed someone), top-up finished, or give us a launch token
+      // for the currently signed-in wkwk.fun account (switch Car Town session if the user changed).
       window.addEventListener('message', e => {
         if (e.origin !== WK || !e.data || typeof e.data !== 'object') return;
         if (e.data.type === 'wkwk:topup-done') location.reload();
+        if (e.data.type === 'wkwk:launch' && e.data.token) {
+          fetch('/api/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: e.data.token }),
+          })
+            .then(r => (r.ok ? r.json() : null))
+            .then(d => { if (d && d.switched) location.reload(); })
+            .catch(() => {});
+        }
       });
+      if (framed) toWkwk('wkwk:ready', { game: plat.slug || 'cartown' });
     })();
   </script>
 

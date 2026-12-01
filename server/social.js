@@ -141,8 +141,11 @@ async function handle(req, res, userId) {
     const acc = visible ? store.account(id) : null;
     const src = acc && acc.avatar ? avatarSource(acc.avatar) : null;
     const photo = src ? await fetchPhoto(src) : null;
+    if (!photo || photo.miss) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(404).end();
+    }
     res.setHeader('Cache-Control', 'private, max-age=600');
-    if (!photo || photo.miss) return res.status(404).end();
     res.setHeader('Content-Type', photo.type);
     return res.end(photo.buf);
   }

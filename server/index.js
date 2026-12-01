@@ -106,9 +106,10 @@ app.post('/api/session', loginLimit, json, (req, res) => {
     const who = wkwk.verifyLaunchToken(req.body && req.body.token);
     const acc = store.accountFor(who.wkwkId, { name: who.name, avatar: who.avatar });
     if (acc.banned) return res.status(403).json({ ok: false, error: 'banned' });
+    const switched = req.userId !== acc.id;
     session.issue(res, acc.id);
     gameOf(acc.id);
-    res.json({ ok: true });
+    res.json({ ok: true, switched });
   } catch (e) {
     res.status(401).json({ ok: false, error: e.message });
   }
