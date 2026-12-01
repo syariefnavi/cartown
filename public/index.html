@@ -92,6 +92,13 @@
     .ct-set-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; flex-wrap: wrap; }
     .ct-set-foot a { color: #2d6fb6; text-decoration: none; font-weight: 700; font-size: 0.88rem; }
     .ct-settings-panel .user-pill { background: #e9e3d2; border-color: #d7cfb9; color: #4a5160; }
+    /* touch screens: finger-sized settings buttons (desktop mice keep the compact ones) */
+    @media (pointer: coarse) {
+      .ct-settings-panel .mode-btn, .ct-set-btn { min-height: 40px; min-width: 44px; padding: 0.4rem 0.7rem; font-size: 0.85rem; }
+      #ct-settings-close { width: 40px; height: 40px; }
+      .ct-settings-panel #ct-audio-toggle.ct-audio--slot { width: 40px !important; height: 40px !important; }
+      .ct-set-body { padding-bottom: 18px; }
+    }
 
     #game.is-widescreen {
       width: 100% !important;
@@ -1271,6 +1278,385 @@
       try { const q = p.clone(); q.x += window.CT_BOX_X || 0; return q; } catch (e) { return p; }
     };
 
+    // ---- Phones: bigger HUD, popups and Route 66 controls -----------------------------------------------
+    // On a phone the whole 760x700 game fits the screen at CT_UI_SCALE ~0.5 CSS px per game unit, so the HUD buttons
+    // were 20-40 px (a finger needs ~44). With a coarse pointer and a short screen side <= 520 px, the HUD containers,
+    // the bottom bar, popups and the Route 66 controls are drawn up to TOUCH_MAX times bigger, kept on the screen edges.
+    // The game area itself (town, scenes, races) keeps its scale, so everything the game places in its 760 box still
+    // works. The runtime also takes a tap that misses by up to 16 px as a tap on the button there (touchSlop).
+    // localStorage cthd_touch_ui = 'on' / 'off' forces it either way (tests; a desktop with a touch screen).
+    const TOUCH_UNIT = 0.76;      // HUD size on phones, CSS px per game unit (a 760x700 desktop window is 1)
+    const TOUCH_MAX = 1.6;        // most a HUD piece grows
+    const TRAY_BOOST = 1.7;       // the 6-icon tray (sound, zoom, settings, ...) grows this much more again
+    const touchMoved = new Set(); // objects the phone layout scaled or placed (put back if it turns off)
+    function touchBoost(wide) {
+      if (!wide || CT_TUTORIAL) return 1;   // the beginner tutorial points at the original HUD positions
+      let pref = null;
+      try { pref = localStorage.getItem('cthd_touch_ui'); } catch (e) {}
+      if (pref === 'off') return 1;
+      const g = document.getElementById('game');
+      const w = (g && g.clientWidth) || innerWidth, h = (g && g.clientHeight) || innerHeight;
+      if (pref !== 'on' && !(matchMedia('(pointer: coarse)').matches && Math.min(w, h) <= 520)) return 1;
+      return Math.max(1, Math.min(TOUCH_MAX, TOUCH_UNIT / window.CT_UI_SCALE));
+    }
+    // o[axis] = a * base + b, base = where the game puts o (its own coordinates). Rebases like pinX (x) and pinY (y):
+    // with a = 1 it does what they do. a = 0 places o at b whatever the game does.
+    function pinMap(o, axis, a, b) {
+      const X = axis === 'x', v = o[axis];
+      const setK = X ? '__ctSetX' : '__ctSetY', baseK = X ? '__ctBaseX' : '__ctBaseY', mapK = X ? '__ctMapX' : '__ctMapY';
+      if (o[setK] === undefined) o[baseK] = v;
+      else if (Math.abs(v - o[setK]) > 0.5) {
+        const prev = o[mapK] || [1, X && o.__ctOffX !== undefined ? o.__ctOffX : b];
+        if (!X) o[baseK] = v;
+        else if (prev[0] !== 0) {   // same choice as pinX: the game placed it again, or nudged our placement
+          const asPinned = (v - prev[1]) / prev[0];
+          o[baseK] = Math.abs(asPinned - o[baseK]) < Math.abs(v - o[baseK]) ? asPinned : v;
+        }
+      }
+      o[mapK] = [a, b];
+      if (X) o.__ctOffX = undefined;
+      const nv = a * o[baseK] + b;
+      if (Math.abs(v - nv) > 0.05) o[axis] = nv;
+      o[setK] = o[axis];
+      touchMoved.add(o);
+    }
+    // o drawn s times its own size. A game tween on its scale (button press, hover) keeps working on top of it.
+    function pinScale(o, s) {
+      if (o.__ctSetS === undefined) o.__ctBaseS = o.scaleX;
+      else if (Math.abs(o.scaleX - o.__ctSetS) > 1e-3) {
+        const asPinned = o.scaleX / (o.__ctS || 1);
+        o.__ctBaseS = Math.abs(asPinned - o.__ctBaseS) < Math.abs(o.scaleX - o.__ctBaseS) ? asPinned : o.scaleX;
+      }
+      o.__ctS = s;
+      const ns = o.__ctBaseS * s;
+      if (Math.abs(o.scaleX - ns) > 1e-4 || Math.abs(o.scaleY - ns) > 1e-4) { o.scaleX = ns; o.scaleY = ns; }
+      o.__ctSetS = o.scaleX;
+      touchMoved.add(o);
+    }
+    function touchReset() {
+      for (const o of touchMoved) {
+        try {
+          if (o.__ctSetS !== undefined) { o.scaleX = o.scaleY = o.__ctBaseS; o.__ctSetS = o.__ctS = undefined; }
+          if (o.__ctMapX) { o.x = o.__ctBaseX; o.__ctSetX = o.__ctMapX = undefined; }
+          if (o.__ctMapY) { o.y = o.__ctBaseY; o.__ctSetY = o.__ctMapY = undefined; }
+        } catch (e) {}
+      }
+      touchMoved.clear();
+    }
+    // box of what is really drawn, in `space` (default the stage); getBounds also counts hidden children
+    // such as closed tooltips
+    // opaque: pictures count only their non-transparent part (a car picture can have lots of empty space above it)
+    const opaqueCache = new WeakMap();
+    function opaqueRect(bd) {
+      const hit = opaqueCache.get(bd);
+      if (hit && hit.v === bd._version) return hit.r;
+      let r;
+      try { const q = bd.getColorBoundsRect(0xFF000000, 0, false); r = q.width > 0 && q.height > 0 ? { x: q.x, y: q.y, w: q.width, h: q.height } : null; }
+      catch (e) { r = undefined; }
+      opaqueCache.set(bd, { v: bd._version, r });
+      return r;
+    }
+    function visBounds(o, depth = 6, space = null, opaque = false) {
+      let r = null;
+      const st = space || flashPlayer.stage;
+      const go = (x, d) => {
+        if (!x.visible || x.alpha === 0) return;
+        const n = x.numChildren | 0;
+        if (n && d < depth) { for (let i = 0; i < n; i++) go(x.getChildAt(i), d + 1); return; }
+        let b;
+        try { b = x.getBounds(st); } catch (e) { return; }
+        if (!(b.width > 0 && b.height > 0)) return;
+        const bd = opaque && x.bitmapData;
+        if (bd && bd.width > 0 && bd.height > 0) {
+          const q = opaqueRect(bd);
+          if (q === null) return;          // fully transparent
+          if (q) b = { x: b.x + q.x / bd.width * b.width, y: b.y + q.y / bd.height * b.height,
+            width: q.w / bd.width * b.width, height: q.h / bd.height * b.height };
+        }
+        if (!r) r = { x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height };
+        else { r.x0 = Math.min(r.x0, b.x); r.y0 = Math.min(r.y0, b.y); r.x1 = Math.max(r.x1, b.x + b.width); r.y1 = Math.max(r.y1, b.y + b.height); }
+      };
+      go(o, 0);
+      return r;
+    }
+    const childOf = (o, cls) => { for (let i = 0; i < (o.numChildren | 0); i++) if (o.getChildAt(i).constructor.name === cls) return o.getChildAt(i); return null; };
+    // Left edge for a bottom bar of width w (stage units) that is `top` from the top: centred, moved right of the
+    // left-edge HUD pieces that reach down to it, never past the right edge.
+    function bottomBarLeft(w, top, lefts, sw) {
+      let x = (sw - w) / 2;
+      for (const p of lefts) {
+        const r = p && p.visible ? visBounds(p) : null;
+        if (r && r.y1 > top + 4 && r.x0 < sw / 2) x = Math.max(x, r.x1 + 10);
+      }
+      return Math.min(x, sw - HUD_INSET_X - w);
+    }
+
+    // Town HUD. Landscape phone: the top HUD and the whole bottom bar B times bigger. Portrait (taller than 700): the
+    // bottom bar's frame and friends list already fill the width, so only its row of buttons (GPS, place name, Fast &
+    // Furious, Edit Garage, Buy Cars, Glove Box) grows, and the three small indicators (workers, alerts, races) go above
+    // it on the right; the photo button and the tray move under the fuel gauge, where there is room.
+    function touchHud(main, B, sw, half, extraH) {
+      const inX = HUD_INSET_X, inY = HUD_INSET_Y, sh = CT_H + extraH, tall = extraH > 0;
+      const hud = childOf(main, 'Hud'), ctl = childOf(main, 'CarTownControls'), nav = childOf(main, 'BottomNav');
+      for (const box of [hud, ctl]) {
+        if (!box) continue;
+        pinScale(box, B);
+        pinMap(box, 'y', B, inY);              // the top edge stays inY from the screen top
+        for (let j = 0; j < box.numChildren; j++) {
+          const c = box.getChildAt(j), n = c.constructor.name;
+          if (PIN_LEFT.has(n)) pinMap(c, 'x', 1, (inX - half) / B);
+          else if (PIN_RIGHT.has(n) && n !== 'SystemTray' && !(box === ctl && n === 'GameButton')) pinMap(c, 'x', 1, (sw - inX - half) / B - CT_W);
+          else if (!PIN_RIGHT.has(n)) pinMap(c, 'x', 1, (CT_W / 2) * (1 - B) / B);   // anything else: around the centre
+        }
+      }
+      if (ctl) {
+        const offR = (sw - inX - half) / B - CT_W;
+        const tray = childOf(ctl, 'SystemTray'), pic = childOf(ctl, 'GameButton');
+        let trayW = 0, trayR = 0, dx = 0, dy = 0;
+        if (tray) {
+          const lb = tray.getBounds(tray);            // its buttons, in its own units
+          trayW = lb.width; trayR = (tray.__ctMapX ? tray.__ctBaseX : tray.x) + lb.x + lb.width;   // right edge, box units
+          pinScale(tray, TRAY_BOOST);
+        }
+        if (tall && hud) {
+          // portrait: the coins and XP fill the top row; photo button + tray go right under the fuel gauge,
+          // on the right edge
+          const fuel = childOf(hud, 'EnergyFuelHUDGauge'), fr = fuel && fuel.parent ? visBounds(fuel) : null;
+          const top = Math.min(...[tray, pic].filter(Boolean).map(o => o.getBounds(ctl).y - (o.y - (o.__ctBaseY ?? o.y))));
+          if (fr && isFinite(top)) dy = (fr.y1 + 8 - ctl.y) / B - top;
+          if (tray) dx = CT_W - trayR;
+        }
+        if (tray) {
+          const lb = tray.getBounds(tray);
+          pinMap(tray, 'x', 1, offR + dx + (lb.x + lb.width) * (1 - TRAY_BOOST));   // right edge stays put
+          pinMap(tray, 'y', 1, dy);
+        }
+        if (pic) { pinMap(pic, 'x', 1, offR + dx - trayW * (TRAY_BOOST - 1)); pinMap(pic, 'y', 1, dy); }
+      }
+      if (!nav) return;
+      // the town may scroll up as far as the bar now reaches above its original top (engine patch map-drag-bottom-pad)
+      window.CT_VIEW_PAD_B = tall ? 0 : Math.max(0, Math.round((B - 1) * (CT_H - 490)));
+      const chrome = childOf(nav, 'BottomNavChrome'), ind = childOf(nav, 'LocationIndicators');
+      const row = [chrome && chrome.getChildAt(0), chrome && childOf(chrome, 'TabMainBgNew'),
+        childOf(nav, 'GPSButton'), childOf(nav, 'LocationLabel'), childOf(nav, 'LocationButtons')].filter(Boolean);
+      if (!tall) {
+        for (const p of [...row, ind]) unpin(p);
+        pinScale(nav, B);
+        pinMap(nav, 'y', B, sh - CT_H * B);    // its bottom edge on the screen bottom
+        const lb = nav.getBounds(nav), w = lb.width * B;
+        const left = bottomBarLeft(w, sh - (CT_H - (nav.__ctBaseY ?? 535) - lb.y) * B,
+          [...(hud ? hud._children || [] : []), childOf(ctl || main, 'MissionDock')].filter(o => o && PIN_LEFT.has(o.constructor.name)), sw);
+        pinMap(nav, 'x', 0, left - half - lb.x * B);
+        return;
+      }
+      // portrait
+      pinScale(nav, 1);
+      pinMap(nav, 'y', 1, extraH);
+      pinMap(nav, 'x', 1, 0);
+      const off = p => (p.parent === chrome ? [chrome.x, chrome.y] : [0, 0]);
+      const g = growRow(row, B, 4 - half - nav.x, sw - 4 - half - nav.x, off);
+      if (g && ind) {
+        const lb = ind.getBounds(ind);
+        pinScale(ind, g.s);
+        pinMap(ind, 'x', 0, sw - inX - half - nav.x - (lb.x + lb.width) * g.s);
+        pinMap(ind, 'y', 0, g.y0 - 6 - (lb.y + lb.height) * g.s);
+      }
+    }
+    // A row of pieces (in one coordinate space, `off(p)` = their parent's offset in it) drawn up to `want` times bigger
+    // from its bottom-left corner, as much as fits between minL and maxR; it moves left if it would pass maxR.
+    // Returns the scale used and the row's box after, or null.
+    function growRow(pieces, want, minL, maxR, off = () => [0, 0]) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const p of pieces) {                  // the row's drawn box at the game's own size
+        if (!p.visible) continue;
+        const vb = visBounds(p, 6, p), [ox, oy] = off(p);
+        if (!vb) continue;
+        const bx = (p.__ctMapX ? p.__ctBaseX : p.x) + ox, by = (p.__ctMapY ? p.__ctBaseY : p.y) + oy;
+        const bs = p.__ctSetS !== undefined ? p.__ctBaseS : p.scaleX;
+        x0 = Math.min(x0, bx + vb.x0 * bs); y0 = Math.min(y0, by + vb.y0 * bs);
+        x1 = Math.max(x1, bx + vb.x1 * bs); y1 = Math.max(y1, by + vb.y1 * bs);
+      }
+      if (!isFinite(x0)) return null;
+      const s = Math.max(1, Math.min(want, (maxR - minL) / (x1 - x0)));
+      const L = Math.max(minL, Math.min(x0, maxR - s * (x1 - x0)));
+      // a piece's mask is a sibling that must grow with it
+      for (const p of pieces) if (p.mask && p.mask.parent === p.parent && !pieces.includes(p.mask)) pieces = [...pieces, p.mask];
+      for (const p of pieces) {
+        const [ox, oy] = off(p);
+        pinScale(p, s);
+        pinMap(p, 'x', s, L - ox + s * (ox - x0));
+        pinMap(p, 'y', s, (y1 - oy) * (1 - s));
+      }
+      return { s, x0: L, x1: L + s * (x1 - x0), y0: y1 - s * (y1 - y0), y1 };
+    }
+    // put a piece (and a sibling mask growRow moved with it) back where the game has it, at its own size
+    function unpin(p) {
+      if (p && p.__ctSetS !== undefined) { pinScale(p, 1); pinMap(p, 'x', 1, 0); pinMap(p, 'y', 1, 0); }
+      if (p && p.mask && p.mask !== p) unpin(p.mask);
+    }
+
+    // Popups (PopupContainer): drawn up to B times bigger around their own centre, as big as fits with a margin.
+    // Sized from what the popup draws (opaque part of pictures) where the game put it, not from a pop-in tween's
+    // scale, so it does not jump while opening. Their small red close buttons (IconButton) grow 1.5 times.
+    const CLOSE_BOOST = 1.5;
+    function touchPopups(main, B, sw, half, sh) {
+      for (let i = 0; i < main.numChildren; i++) {
+        const pc = main.getChildAt(i);
+        if (pc.constructor.name !== 'PopupContainer' && pc.name !== 'legacyPopupContainer') continue;
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        const pops = [];
+        for (let j = 0; j < pc.numChildren; j++) {
+          const c = pc.getChildAt(j);
+          const n = c.constructor.name, cmds = c.graphics && c.graphics._commands;
+          let lb;
+          try { lb = c.getBounds(c); } catch (e) { continue; }
+          const cover = (n === 'Shape' || n === 'Sprite') && !(c.numChildren | 0) && cmds && cmds.length <= 3 && lb.width >= CT_W - 20;
+          if (cover) continue;
+          pops.push(c);
+          if (!c.visible || c.alpha === 0 || !(lb.width > 0)) continue;
+          const vb = visBounds(c, 8, c, true); // its drawn part, in its own units (a pop-in tween's scale left out)
+          if (!vb) continue;
+          const bx = c.__ctMapX ? c.__ctBaseX : c.x, by = c.__ctMapY ? c.__ctBaseY : c.y;   // where the game put it
+          x0 = Math.min(x0, bx + vb.x0); y0 = Math.min(y0, by + vb.y0);
+          x1 = Math.max(x1, bx + vb.x1); y1 = Math.max(y1, by + vb.y1);
+          ctTouchWalk(c, o => {
+            if (o.constructor.name !== 'IconButton') return;
+            if (o.__ctIsClose === undefined) { o.__ctIsClose = false; ctTouchWalk(o, x => { if (x.constructor.name === 'UISymbolClose') o.__ctIsClose = true; }); }
+            if (!o.__ctIsClose) return;
+            const ib = o.getBounds(o);
+            if (!(ib.width > 0) || ib.width > 70) return;
+            const bs = o.__ctSetS !== undefined ? o.__ctBaseS : o.scaleX;
+            pinScale(o, CLOSE_BOOST);
+            pinMap(o, 'x', 1, bs * (ib.x + ib.width / 2) * (1 - CLOSE_BOOST));
+            pinMap(o, 'y', 1, bs * (ib.y + ib.height / 2) * (1 - CLOSE_BOOST));
+          });
+        }
+        // Route 66 helper (Roxy) talking next to the popup (landscape): she counts as part of it, so both fit
+        const tut = pc.constructor.name === 'PopupContainer' ? childOf(main, 'AdventuresTutorialContainer') : null;
+        if (tut && isFinite(x0) && sh <= CT_H) {
+          for (const c of tut._children || []) {
+            if (!c.visible || c.constructor.name === 'AdvTutorialBlackout') continue;
+            const vb = visBounds(c, 8, c);
+            if (!vb) continue;
+            const bx = c.__ctMapX ? c.__ctBaseX : c.x, by = c.__ctMapY ? c.__ctBaseY : c.y;
+            x0 = Math.min(x0, bx + vb.x0); y0 = Math.min(y0, by + vb.y0);
+            x1 = Math.max(x1, bx + vb.x1); y1 = Math.max(y1, by + vb.y1);
+          }
+        }
+        // as big as fits with a margin m, grown around its own centre, then moved just enough to stay on the screen
+        const m = 12;
+        let P = 1, px = 0, py = 0;
+        if (isFinite(x0)) {
+          P = Math.max(1, Math.min(B, (sw - 2 * m) / (x1 - x0), (sh - 2 * m) / (y1 - y0)));
+          const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+          px = cx * (1 - P); py = cy * (1 - P);
+          const sx0 = half + px + P * x0, sx1 = half + px + P * x1, sy0 = py + P * y0, sy1 = py + P * y1;
+          if (sx0 < m) px += m - sx0; else if (sx1 > sw - m) px -= sx1 - (sw - m);
+          if (sy0 < m) py += m - sy0; else if (sy1 > sh - m) py -= sy1 - (sh - m);
+        }
+        // The layer only scales; the shift goes on its popups. The game places a new popup by subtracting its
+        // parents' x/y, so a shifted layer would push the next popup off centre.
+        const layer = (o, list, s, dx, dy) => {
+          pinScale(o, s); pinMap(o, 'x', 1, 0); pinMap(o, 'y', 1, 0);
+          for (const c of list) { pinMap(c, 'x', 1, dx / s); pinMap(c, 'y', 1, dy / s); }
+        };
+        layer(pc, pops, P, px, py);
+        // Route 66 helper (Roxy) next to a popup: placed for the popup's original spot, so she moves with it
+        // (landscape; in portrait the game centres popups on the whole height but leaves her in the top 700)
+        if (tut) {
+          const follow = P > 1 && sh <= CT_H;
+          layer(tut, tut._children || [], follow ? P : 1, follow ? px : 0, follow ? py : 0);
+        }
+      }
+    }
+    function ctTouchWalk(o, fn, d = 0) {
+      if (!o.visible || d > 12) return;
+      fn(o);
+      for (let i = 0; i < (o.numChildren | 0); i++) ctTouchWalk(o.getChildAt(i), fn, d + 1);
+    }
+
+    // Route 66 (AdventureView, drawn in the 760 box): resources bar, tray and prize badges B times bigger on the top
+    // left, the countdown on the top right, the friends bar with the passport / chest / luggage buttons and GO! B times
+    // bigger along the bottom (landscape) or GO! and the buttons only (portrait, where the bar fills the width).
+    function touchAdventure(main, B, sw, half, extraH) {
+      const acv = childOf(main, 'AdventuresContainerView'), av = acv && acv.visible && childOf(acv, 'AdventureView');
+      if (!av || !av.visible) return;
+      const inX = HUD_INSET_X, inY = HUD_INSET_Y, sh = CT_H + extraH, tall = extraH > 0;
+      const hudV = childOf(av, 'AdvHudView'), mapV = childOf(av, 'AdvMapView'), fs = childOf(av, 'AdvFriendScroller');
+      const res = hudV && childOf(hudV, 'AdvUserResourcesHudView'), tray = hudV && childOf(hudV, 'SystemTray');
+      const count = hudV && childOf(hudV, 'AdvCountdownHudView'), dock = mapV && childOf(mapV, 'AdvMilestoneDock');
+      const go = mapV && (mapV._children || []).find(c => c.name === 'advGoBtn');
+      // top: resources bar (+ tray after it in landscape) from the left edge, countdown on the right edge; in portrait the
+      // tray and the countdown go under the bar on the right. As big as B, or as fits across the screen.
+      const trayB = tray ? tray.getBounds(tray) : null, countB = count ? count.getBounds(count) : null;
+      const rv = res ? visBounds(res, 6, res) : null;
+      const resR = res && rv ? (res.__ctMapX ? res.__ctBaseX : res.x) + rv.x1 : 540;     // its right edge, box units
+      const across = tall ? resR : (trayB ? trayB.x + trayB.width * TRAY_BOOST : resR) + (countB ? countB.width : 0) + 20;
+      const sT = Math.max(1, Math.min(B, (sw - 2 * inX) / across));
+      // from the screen's top-left corner, sT times bigger (parents of these sit at 0,0 in the box)
+      const tl = (o, extra = 1, lx = 0, ly = 0) => {
+        pinScale(o, sT * extra);
+        pinMap(o, 'x', sT, inX - half + lx * sT * (1 - extra));
+        pinMap(o, 'y', sT, inY + ly * sT * (1 - extra));
+      };
+      if (res) tl(res);
+      if (dock) tl(dock);
+      if (tray) {
+        if (tall && res) {
+          const rr = visBounds(res);
+          pinScale(tray, sT * TRAY_BOOST);
+          pinMap(tray, 'x', 0, sw - inX - half - (trayB.x + trayB.width) * sT * TRAY_BOOST);
+          pinMap(tray, 'y', 0, (rr ? rr.y1 : 100) + 6 - trayB.y * sT * TRAY_BOOST);
+        } else tl(tray, TRAY_BOOST, trayB.x, trayB.y);
+      }
+      if (count) {
+        pinScale(count, sT);
+        // the engine puts it at stageWidth - 172 inside the shifted box (off the screen): right edge on the screen edge
+        pinMap(count, 'x', 0, sw - inX - half - (countB.x + countB.width) * sT);
+        let y = inY;
+        if (tall && tray) { const tr = visBounds(tray); if (tr) y = tr.y1 + 6; }
+        pinMap(count, 'y', 0, y - countB.y * sT);
+      }
+      if (!fs) return;
+      // the friends bar's own buttons: map (GPS), passport, chest, luggage
+      const row = (fs._children || []).filter(c => {
+        if (c.__ctAdvRow === undefined) {
+          c.__ctAdvRow = c.constructor.name === 'GPSButton';
+          ctTouchWalk(c, x => { if (/^Adv(Passport|Treasure|Inventory)Button$/.test(x.constructor.name)) c.__ctAdvRow = true; });
+        }
+        return c.__ctAdvRow;
+      });
+      if (!tall) {
+        for (const p of row) unpin(p);
+        // landscape: friends bar + GO! as one group, B times bigger, bottom edge on the screen bottom
+        const parts = [fs, go].filter(o => o && o.visible);
+        let x0 = Infinity, y1 = -Infinity, x1 = -Infinity;
+        for (const p of parts) {
+          const lb = p.getBounds(p), bx = p.__ctMapX ? p.__ctBaseX : p.x, by = p.__ctMapY ? p.__ctBaseY : p.y;
+          const bs = p.__ctSetS !== undefined ? p.__ctBaseS : p.scaleX;
+          x0 = Math.min(x0, bx + lb.x * bs); x1 = Math.max(x1, bx + (lb.x + lb.width) * bs); y1 = Math.max(y1, by + (lb.y + lb.height) * bs);
+        }
+        if (!isFinite(x0)) return;
+        const left = bottomBarLeft((x1 - x0) * B, sh - (y1 - 461) * B, [dock], sw);
+        for (const p of parts) {
+          pinScale(p, B);
+          pinMap(p, 'x', B, left - half - B * x0);
+          pinMap(p, 'y', B, sh - B * y1);
+        }
+        return;
+      }
+      // portrait: the friends bar fills the width and stays; its buttons grow from their bottom-left corner and GO!
+      // goes above them on the right edge
+      unpin(fs);
+      const g = growRow(row, B, 4 - half - fs.x, sw - 4 - half - fs.x);
+      const goB = go ? go.getBounds(go) : null;
+      if (go && goB) {
+        pinScale(go, B);
+        pinMap(go, 'x', 0, sw - inX - half - (goB.x + goB.width) * B);
+        pinMap(go, 'y', 0, (g ? fs.y + g.y0 - 10 : sh - 300) - (goB.y + goB.height) * B);
+      }
+    }
+
     function applyWideLayout() {
       keepWidescreenMode();
       installSettingsGear();
@@ -1297,19 +1683,28 @@
       // extra height below the 700 box (portrait phones): pull the bottom HUD down to the edge
       const extraH = wide ? Math.max(0, Math.round(flashPlayer.stage.stageHeight - CT_H)) : 0;
       window.CT_EXTRA_H = extraH;
-      for (let i = 0; i < main.numChildren; i++) {
-        const box = main.getChildAt(i);
-        if (PIN_BOTTOM.has(box.constructor.name)) pinY(box, extraH);
-      }
-      const inX = wide ? HUD_INSET_X : 0, inY = wide ? HUD_INSET_Y : 0;
-      for (let i = 0; i < main.numChildren; i++) {
-        const box = main.getChildAt(i);
-        if (!HUD_PARENTS.has(box.constructor.name)) continue;
-        pinY(box, inY);   // top HUD a little down from the top edge
-        for (let j = 0; j < box.numChildren; j++) {
-          const c = box.getChildAt(j), n = c.constructor.name;
-          if (PIN_LEFT.has(n)) pinX(c, -half + inX);
-          else if (PIN_RIGHT.has(n)) pinX(c, half - inX);
+      // phones: bigger HUD (touchHud), else the desktop layout below
+      const touchB = touchBoost(wide);
+      if (touchB > 1) {
+        try { touchHud(main, touchB, sw, half, extraH); touchAdventure(main, touchB, sw, half, extraH); }
+        catch (e) { if (!applyWideLayout.warned) { applyWideLayout.warned = true; console.warn('[CT-HD] phone layout', e); } }
+      } else {
+        if (touchMoved.size) touchReset();
+        window.CT_VIEW_PAD_B = 0;
+        for (let i = 0; i < main.numChildren; i++) {
+          const box = main.getChildAt(i);
+          if (PIN_BOTTOM.has(box.constructor.name)) pinY(box, extraH);
+        }
+        const inX = wide ? HUD_INSET_X : 0, inY = wide ? HUD_INSET_Y : 0;
+        for (let i = 0; i < main.numChildren; i++) {
+          const box = main.getChildAt(i);
+          if (!HUD_PARENTS.has(box.constructor.name)) continue;
+          pinY(box, inY);   // top HUD a little down from the top edge
+          for (let j = 0; j < box.numChildren; j++) {
+            const c = box.getChildAt(j), n = c.constructor.name;
+            if (PIN_LEFT.has(n)) pinX(c, -half + inX);
+            else if (PIN_RIGHT.has(n)) pinX(c, half - inX);
+          }
         }
       }
       // Popup dimmers: PopupContainer's cover Shapes are drawn at the 760 box's left edge,
@@ -1331,6 +1726,10 @@
           if (Math.abs(c.scaleX - sx) > 0.001) c.scaleX = sx;
           pinX(c, -half);
         }
+      }
+      if (touchB > 1) {
+        try { touchPopups(main, touchB, sw, half, CT_H + extraH); }
+        catch (e) { if (!touchPopups.warned) { touchPopups.warned = true; console.warn('[CT-HD] phone popups', e); } }
       }
       // Stage-level popup layers (AdvancedPopupManager adds them to the stage itself): the
       // popup is centred by the game, but its dark cover is a fixed 760 x 700 at x = 0.

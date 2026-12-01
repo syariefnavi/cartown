@@ -132,6 +132,35 @@ name lowercased minus `Request` (e.g. `CarCollectionRewardRequest` → `carcolle
 - Anything the engine places with `stage.mouseX/Y` while living inside the shifted box will be off
   by `half` (the hover tooltip was); fix with `parent.mouseX/Y` in a patch.
 
+## Phones (bigger HUD on touch screens)
+
+- `touchBoost()` in public/index.html (the `Phones:` block): coarse pointer + short screen side <= 520 CSS px (+ widescreen,
+  not the beginner tutorial) -> B = clamp(0.76 / CT_UI_SCALE, 1, 1.6), ~1.5 on phones. Desktop (fine pointer) takes the
+  old code path untouched. `localStorage.cthd_touch_ui = 'on' | 'off'` forces it (before/after shots at one size).
+- The game area keeps its scale; only HUD containers/pieces are scaled and placed with `pinMap(o, axis, a, b)` (o = a*base+b,
+  base = where the game puts it, rebased like pinX/pinY) and `pinScale`. `touchReset` puts everything back if it turns off.
+- Landscape: Hud + CarTownControls scaled B from the top-left, pieces on the screen edges, tray 1.7x more. BottomNav scaled
+  B, bottom edge on the screen bottom, centred or right of the left HUD column (`bottomBarLeft`). The bigger bar hides more
+  town: `CT_VIEW_PAD_B` + patch `map-drag-bottom-pad` let the map scroll up that much further (0 on desktop).
+- Portrait: the bar's frame and friends list fill the width and stay; its button row (strip, tab, GPS, place label,
+  LocationButtons) grows with `growRow` (~1.4x, width-limited), indicators go above it on the right, Picture + tray move
+  under the fuel gauge.
+- Popups: PopupContainer is scaled to fit (bounds = what is drawn, opaque part of pictures; a Route 66 car picture has
+  lots of transparent space). Only the container's SCALE changes; the shift goes on its popups. The game places a new
+  popup by subtracting its parents' x/y, so shifting the container pushed the next popup off centre. Close buttons
+  (IconButton drawing UISymbolClose) 1.5x. Roxy (AdventuresTutorialContainer) follows the popup in landscape.
+- Route 66: resources bar + tray + prize badges top-left, countdown top-right (the engine put it at stageWidth-172 inside the
+  box: off-screen on wide screens), friends bar + GO! as one bottom group; portrait: passport/chest/luggage row via
+  growRow (its mask is a sibling Sprite, scaled with it) and GO! above it on the right.
+- Settings dialog (HTML): `@media (pointer: coarse)` makes its buttons 40 px tall.
+- Not changed: scenes (Buy Car, Edit Car, Edit Garage panel, races) keep the game scale; portrait friends cards stay
+  35x51 px. The runtime already snaps a touch that misses by 8-16 px to the button there (InputManager.touchSlop).
+- Testing: the Browser pane emulates touch only below 768 px width (mobile preset; 740x360 for landscape); its own clicks
+  arrive as MOUSE pointers. Synthetic touch: PointerEvent from a blank iframe with pointerType 'touch' (stub
+  `canvas.setPointerCapture`, a fake pointer can't be captured). Touch drags must be slow (~30 moves over 1.2 s) or the
+  map drag starts after the moves. Test on a copy of data/ (second server, `CT_DATA`, port 3105, 127.0.0.1 origin so the
+  cookie is separate). Desktop check: every HUD button's stage bounds identical before/after.
+
 ## Languages (EN / ID)
 
 - The engine reads boot flashvar `loc`; the HD page sets it from the EN | ID switch (`cthd_lang` in

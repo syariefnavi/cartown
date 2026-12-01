@@ -103,6 +103,12 @@ const PATCHES = [
     to: 'VW=globalThis.CT_VIEW_W||GameBase.STAGE_WIDTH,e=Math.max(0,i.width-VW),a=Math.max(0,i.height-GameBase.STAGE_HEIGHT);this._dragBounds=new he(-(i.right-(this._gameSpace.x+GameBase.STAGE_WIDTH+(VW-GameBase.STAGE_WIDTH)/2))-Math.max(0,VW-i.width)/2,',
   },
   {
+    id: 'map-drag-bottom-pad',
+    why: 'Phones: the bigger bottom bar covers more of the town; the page sets CT_VIEW_PAD_B so the map can scroll up that much more (0 on desktop).',
+    from: '-(i.bottom-(this._gameSpace.y+GameBase.STAGE_HEIGHT)),e,a)}',
+    to: '-(i.bottom-(this._gameSpace.y+GameBase.STAGE_HEIGHT-(globalThis.CT_VIEW_PAD_B||0))),e,a+(globalThis.CT_VIEW_PAD_B||0))}',
+  },
+  {
     id: 'tooltip-local-mouse',
     why: 'ActiveToolTip (car name on hover) used stage mouse coords inside the shifted GameBase; use parent.mouseX/Y.',
     from: 'updatePosition(i){this.stage&&(this.x=this.stage.mouseX,this.y=this.stage.mouseY)}',
